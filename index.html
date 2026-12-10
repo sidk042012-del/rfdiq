@@ -255,6 +255,50 @@ mark.dim{background:none;border-color:transparent}
 @media(max-width:480px){.thr>summary{grid-template-columns:86px minmax(0,1fr) 62px;gap:8px}}
 footer.ft{margin-top:56px;padding-top:20px;border-top:1px solid var(--line);color:var(--mu);font-size:13px;display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}
 @media(prefers-reduced-motion:reduce){.fl,.mq>div,.rotw::after{animation:none!important}.hc{transition:none}}
+/* ---------- scroll stage ---------- */
+#amb{position:fixed;inset:0;width:100%;height:100%;z-index:-1;pointer-events:none}
+.parse .lead{margin-bottom:6px}
+.ptrack{position:relative;margin-top:18px}
+.parse.dyn .ptrack{height:290vh}
+.pstick{display:grid;grid-template-columns:minmax(0,.78fr) minmax(0,1.22fr);gap:clamp(18px,4vw,52px);align-items:center}
+.parse.dyn .pstick{position:sticky;top:calc(env(safe-area-inset-top,0px) + 134px);height:min(580px,calc(100vh - 158px))}
+.psteps{list-style:none;margin:0;padding:0;position:relative;display:grid;grid-auto-rows:1fr;align-self:stretch;max-height:520px}
+.psteps::before,.psteps::after{content:"";position:absolute;left:6px;top:calc(100%/6);width:2px;border-radius:2px}
+.psteps::before{bottom:calc(100%/6);background:var(--line2)}
+.psteps::after{height:calc((100% - 100%/3)*var(--r,1));background:linear-gradient(var(--ac),var(--ac2))}
+.pst{position:relative;padding:0 0 0 34px;display:flex;flex-direction:column;justify-content:center;transition:opacity .35s}
+.pst::before{content:"";position:absolute;left:0;top:50%;width:14px;height:14px;margin-top:-7px;border-radius:50%;background:var(--bg);border:2px solid var(--line2);transition:background .3s,border-color .3s,box-shadow .3s;z-index:1}
+.pst.on::before,.pst.done::before{border-color:var(--ac);background:var(--ac)}
+.pst.on:not(.done)::before{box-shadow:0 0 0 5px color-mix(in srgb,var(--ac) 22%,transparent),0 0 18px var(--ac)}
+.pst h3{font:600 clamp(17px,2vw,21px)/1.2 var(--fd);margin:0 0 5px;letter-spacing:-.01em}
+.pst p{margin:0;color:var(--mu);font-size:14px;max-width:32ch}
+.parse.dyn .pst:not(.on){opacity:.4}
+.pstage{position:relative;min-width:0;display:grid;gap:12px;align-content:center}
+.praw,.pout{border:1px solid var(--line2);border-radius:16px;background:linear-gradient(180deg,var(--panel2),var(--panel));overflow:hidden;transition:opacity .4s,filter .4s,border-color .3s,box-shadow .3s}
+.pbar{display:flex;align-items:center;gap:6px;padding:9px 12px;border-bottom:1px solid var(--line);font:500 11px var(--fm);color:var(--mu)}
+.pbar i{width:8px;height:8px;border-radius:50%;background:var(--line2)}.pbar span{margin-left:8px}
+.ptxt{white-space:pre-wrap;font:12.5px/1.65 var(--fm);color:var(--mu);padding:14px 16px;overflow-wrap:anywhere}
+.fv{border-radius:4px;padding:0 3px;margin:0 -3px;transition:background .3s,color .3s,box-shadow .3s}
+.fv.on{color:var(--tx);background:color-mix(in srgb,var(--ac) 16%,transparent);box-shadow:inset 0 -2px 0 var(--ac)}
+.praw mark{background:none;border-color:transparent;padding:0;margin:0 3px;transition:background .4s,border-color .4s}.praw mark{padding:0 3px;margin:0 -3px}
+.pstage.st3 .praw mark{background:color-mix(in srgb,var(--c) 20%,transparent);border-color:var(--c)}
+.pstage.st3 .pcm{color:var(--tx)}
+.pout{padding:14px 16px}
+.pgrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px 14px}
+.pf small{display:block;font:500 11px var(--fm);color:var(--mu);margin-bottom:3px}
+.pf b{display:block;font:600 15px var(--fd);border-radius:6px;transition:color .3s,background .3s}
+.pf:not(.on) b{color:transparent;background:var(--line);user-select:none}
+.pj{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px;border-top:1px solid var(--line);padding-top:12px}
+.pdl{margin-top:2px}.pdl .dline{font-size:13px;padding:7px 0;line-height:1.5}
+.pj,.pdl,.pmini{transition:opacity .45s,transform .45s}
+.parse.dyn .pstage:not(.st3) .pj,.parse.dyn .pstage:not(.st3) .pdl,.parse.dyn .pstage:not(.st3) .pmini{opacity:0;transform:translateY(8px)}
+.pmini .track i{width:var(--w);transform-origin:0 50%;transition:transform .7s cubic-bezier(.2,.7,.2,1)}
+.parse.dyn .pstage:not(.st3) .pmini .track i{transform:scaleX(0)}
+.parse.dyn .pstage.st1 .pout{opacity:.45;filter:saturate(.4)}
+.parse.dyn .pstage.st1 .praw{border-color:var(--ac);box-shadow:0 0 0 4px color-mix(in srgb,var(--ac) 14%,transparent)}
+@media(max-width:760px),(max-height:660px){.pstick{grid-template-columns:minmax(0,1fr)}.psteps{max-height:none;grid-auto-rows:auto;gap:18px}.psteps::before,.psteps::after{display:none}.pst{padding-left:26px}}
+@media(max-width:480px){.pgrid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(prefers-reduced-motion:reduce){.praw,.pout,.pj,.pdl,.pmini,.pmini .track i,.fv,.pst{transition:none}}
 /* ---------- get started ---------- */
 .hdr{display:flex;align-items:center;gap:10px;min-width:0;justify-content:flex-end}
 .av{display:flex;align-items:center;gap:8px;border:1px solid var(--line2);background:var(--bg2);color:var(--tx);border-radius:99px;padding:3px 12px 3px 3px;font:600 13px var(--fb);cursor:pointer}
@@ -642,6 +686,56 @@ function bindFx(){
     b.addEventListener("pointerleave",()=>{b.style.transform=""});
   });
 }
+/* ---------- scroll: ambient network + parse stage ---------- */
+let ambRaf=0;
+function amb(){
+  cancelAnimationFrame(ambRaf);const c=$("#amb");if(!c||RM())return;
+  const ctx=c.getContext("2d"),cs=getComputedStyle(document.documentElement),ca=cs.getPropertyValue("--ac").trim()||"#35d8ff",cb=cs.getPropertyValue("--ac2").trim()||"#8f7bff";
+  const dpr=Math.min(window.devicePixelRatio||1,2);let w=0,h=0,N=[],mx=-999,my=-999;
+  const size=()=>{w=innerWidth;h=innerHeight;c.width=w*dpr;c.height=h*dpr;ctx.setTransform(dpr,0,0,dpr,0,0);
+    const n=Math.round(Math.max(22,Math.min(48,w*h/26000)));
+    N=Array.from({length:n},()=>({x:Math.random()*w,y:Math.random()*h,z:.08+Math.random()*.32,vx:(Math.random()-.5)*.22,r:Math.random()*1.3+.6,k:Math.random()<.5}))};
+  size();c._size=size;
+  const mv=e=>{mx=e.clientX;my=e.clientY};window.addEventListener("pointermove",mv,{passive:true});
+  const L=150;
+  const step=()=>{
+    if(!c.isConnected){window.removeEventListener("pointermove",mv);return}
+    ctx.clearRect(0,0,w,h);
+    const hr=$(".herow"),hh=hr?hr.offsetHeight:600,sy=scrollY,k=Math.max(0,Math.min(1,(sy-hh*.25)/(hh*.55)));
+    if(k>0){
+      const pos=N.map(p=>{p.x+=p.vx;if(p.x<-10)p.x=w+10;if(p.x>w+10)p.x=-10;let y=(p.y-sy*p.z)%h;if(y<0)y+=h;return[p.x,y,p]});
+      for(let i=0;i<pos.length;i++){const[x,y,p]=pos[i];
+        for(let j=i+1;j<pos.length;j++){const[x2,y2]=pos[j],d=Math.hypot(x-x2,y-y2);if(d<L){ctx.globalAlpha=(1-d/L)*.22*k;ctx.strokeStyle=p.k?ca:cb;ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x2,y2);ctx.stroke()}}
+        const dm=Math.hypot(x-mx,y-my);if(dm<190){ctx.globalAlpha=(1-dm/190)*.7*k;ctx.strokeStyle=ca;ctx.lineWidth=1.2;ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(mx,my);ctx.stroke()}
+        ctx.globalAlpha=.75*k;ctx.fillStyle=p.k?ca:cb;ctx.beginPath();ctx.arc(x,y,p.r,0,6.283);ctx.fill()}
+      ctx.globalAlpha=1}
+    ambRaf=requestAnimationFrame(step)};
+  step();
+}
+window.addEventListener("resize",()=>{const c=$("#amb");if(c&&c._size)c._size()});
+
+function parseInit(){
+  const tr=$("#ptrack");if(!tr)return;
+  const root=tr.closest(".parse"),steps=[...tr.querySelectorAll(".pst")],stage=$("#pstage"),fv=[...stage.querySelectorAll(".fv")],pf=[...stage.querySelectorAll(".pf")];
+  const mqd=matchMedia("(min-width:761px) and (min-height:661px)");let raf=0;
+  const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+  const set=(el,on)=>el.classList.toggle("on",on);
+  const paint=(p,dyn)=>{
+    const st=p<.2?0:p<.62?1:2,n=dyn?clamp(Math.ceil(((p-.2)/.4)*6),0,6):6,r=p<.2?p/.2*.5:p<.62?.5+(p-.2)/.42*.5:1;
+    steps.forEach((e,i)=>{set(e,!dyn||i===st);e.classList.toggle("done",dyn&&i<st)});
+    fv.forEach((e,i)=>set(e,i<n));pf.forEach((e,i)=>set(e,i<n));
+    stage.classList.toggle("st1",dyn&&st===0);stage.classList.toggle("st3",!dyn||st===2);
+    root.style.setProperty("--r",dyn?r.toFixed(3):1);
+  };
+  const upd=()=>{raf=0;
+    if(!tr.isConnected){window.removeEventListener("scroll",on);window.removeEventListener("resize",on);return}
+    const dyn=mqd.matches&&!RM();root.classList.toggle("dyn",dyn);
+    if(!dyn){paint(1,false);return}
+    const sk=$(".pstick",tr),top=sk.getBoundingClientRect().height,rt=tr.getBoundingClientRect(),off=parseFloat(getComputedStyle(sk).top)||134;
+    paint(clamp((off-rt.top)/Math.max(1,rt.height-top),0,1),true)};
+  const on=()=>{if(!raf)raf=requestAnimationFrame(upd)};
+  window.addEventListener("scroll",on,{passive:true});window.addEventListener("resize",on);upd();
+}
 document.addEventListener("pointermove",e=>{const s=e.target.closest&&e.target.closest(".sp");if(s){const r=s.getBoundingClientRect();s.style.setProperty("--mx",(e.clientX-r.left)+"px");s.style.setProperty("--my",(e.clientY-r.top)+"px")}});
 
 /* ---------- views ---------- */
@@ -694,7 +788,7 @@ function vHome(){
   const mq=[...TH.map(t=>`<span class="chip ty th-${t.k}">${t.n}</span>`),...types.map(t=>`<span class="chip ty ${tc(t)}">${t} judge</span>`)];
   const demo="Clear framework and strong evidence. Slow down in the rebuttal, the pace made your impacts hard to follow.";
   const dm=[["pace",3],["evid",5],["clar",2]];
-  $("#view").innerHTML=`<div class="herow"><canvas id="fx" aria-hidden="true"></canvas><div class="hero">
+  $("#view").innerHTML=`<canvas id="amb" aria-hidden="true"></canvas><div class="herow"><canvas id="fx" aria-hidden="true"></canvas><div class="hero">
   <div><p class="eyebrow">Speech and debate ballot intelligence</p>
   <h1>Decode every<br><span class="rotw" id="rot">RFD</span>.</h1>
   <p class="sub">Paste your SpeechWire page once. RFDIQ sorts every round, learns your judges, and shows the patterns hiding in your comments.</p>
@@ -718,10 +812,36 @@ function vHome(){
   <div class="acts" style="margin-top:14px"><button class="btn sm ghost" id="h-st">Open all insights</button></div></div></div></div>`:
   `<p class="lead">Import a tournament and RFDIQ charts the themes in your comments here: pace, evidence, delivery and more.</p><div class="pn empty"><b>No ballots yet</b>Your radar chart appears as soon as you import your first tournament.<br><button class="btn" id="h-imp2">Import a tournament</button></div>`}</section>
 
-  <section class="sec"><p class="eyebrow">How it works</p><h2>Three steps. About a minute.</h2><div class="how" style="margin-top:18px">
-  <div class="sp"><span class="no">01</span><h3>Copy your eBallots page</h3><p>Open your tournament on SpeechWire, select everything on the page and copy it.</p></div>
-  <div class="sp"><span class="no">02</span><h3>Paste it into RFDIQ</h3><p>Rounds, judges, sides, results, points and every comment are picked up automatically.</p></div>
-  <div class="sp"><span class="no">03</span><h3>See what to fix</h3><p>Judge types, paradigms and comment themes show you how to adjust before your next round.</p></div></div></section>
+  <section class="sec parse" id="how"><p class="eyebrow">How it works</p><h2>Paste once. Watch it sort itself.</h2>
+  <p class="lead">Scroll through one sample ballot and see what RFDIQ pulls out of it.</p>
+  <div class="ptrack" id="ptrack"><div class="pstick">
+  <ol class="psteps" id="psteps">
+    <li class="pst on"><h3>Copy your eBallots page</h3><p>Open your tournament on SpeechWire, select everything and copy it.</p></li>
+    <li class="pst on"><h3>Paste it into RFDIQ</h3><p>Event, round, judge, side, result and points are picked out for you.</p></li>
+    <li class="pst on"><h3>See what to fix</h3><p>Comments are sorted by theme, and each judge gets a type and a paradigm link.</p></li>
+  </ol>
+  <div class="pstage" id="pstage" role="img" aria-label="A sample SpeechWire ballot being turned into a structured record">
+    <div class="praw"><div class="pbar"><i></i><i></i><i></i><span>SpeechWire · eBallots</span></div>
+<div class="ptxt"><span class="fv on" data-i="0">LD Varsity</span>  ·  <span class="fv on" data-i="1">Round 3</span>
+Judge:        <span class="fv on" data-i="2">Rivera, Alex</span>
+Side:         <span class="fv on" data-i="3">Neg</span>
+Decision:     <span class="fv on" data-i="4">Win</span>
+Speaker pts:  <span class="fv on" data-i="5">29.0</span>
+
+Comments:
+<span class="pcm">${hl(demo.split(". ")[0]+".")} ${hl(demo.split(". ")[1])}</span></div></div>
+    <div class="pout"><div class="pgrid">
+      <div class="pf on"><small>Event</small><b>Lincoln Douglas</b></div>
+      <div class="pf on"><small>Round</small><b>3</b></div>
+      <div class="pf on"><small>Judge</small><b>Alex Rivera</b></div>
+      <div class="pf on"><small>Side</small><b>Neg</b></div>
+      <div class="pf on"><small>Result</small><b>Win</b></div>
+      <div class="pf on"><small>Points</small><b>29.0</b></div></div>
+      <div class="pj"><span class="chip ty t-Tech">Tech judge</span><span class="chip">Paradigm linked</span></div>
+      <div class="pdl"><div class="dline"><i class="tdot p"></i><div>${hl(demo.split(". ")[0]+".")}</div></div><div class="dline"><i class="tdot f"></i><div>${hl(demo.split(". ")[1])}</div></div></div>
+      <div class="hc-mini pmini">${dm.map(([k,v])=>`<div class="mrow th-${k}"><span>${TH.find(t=>t.k===k).n}</span><div class="track"><i style="--w:${v*18}%"></i></div><b>${v}</b></div>`).join("")}</div>
+    </div>
+  </div></div></div></section>
   ${(DEB!==null&&DEB>=(CONF.SHOW_COUNT_AT||25))?`<section class="sec"><div class="pn proof"><p class="eyebrow">Who uses RFDIQ</p><div class="big"><span class="cu" data-n="${DEB}">${DEB}</span></div><h2>debaters keep their ballots here</h2><p>Competitors across events use RFDIQ to read their judges and fix what comes up again and again.</p></div></section>`:""}
   <section class="sec" id="pricing"><p class="eyebrow">Pricing</p><h2>Start free. Upgrade when you outgrow it.</h2><p class="lead">Every account starts on the Free plan. No card needed.</p>${plansHtml()}</section>
   <section class="sec"><div class="pn" style="text-align:center;padding:clamp(24px,5vw,48px)"><p class="eyebrow">${P?"You are set up":"Get started"}</p><h2 style="font:700 clamp(26px,4vw,38px)/1.05 var(--fd);letter-spacing:-.03em;margin:0 0 10px">${P?"Ready for your next tournament?":"Create your RFDIQ account"}</h2><p class="lead" style="margin:0 auto 18px">${P?"Import your latest eBallots and the patterns update right away.":"It takes under a minute. Tell RFDIQ who you are, then paste your first tournament."}</p><button class="btn mag" id="h-gs2">${P?"Import a tournament":"Get started free"}</button></div></section>
@@ -738,7 +858,7 @@ function vHome(){
   const h2=$("#h-imp2");if(h2)h2.onclick=()=>go("imp");
   const hs=$("#h-st");if(hs)hs.onclick=()=>go("stats");
   if(has)bindRadar(A);
-  bindPlans();fx();rot();countUp();bindFx();
+  bindPlans();fx();rot();countUp();bindFx();amb();parseInit();
 }
 
 /* ---------- plans, usage and paywall ---------- */
