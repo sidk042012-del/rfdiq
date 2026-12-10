@@ -1,0 +1,1153 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<style>:root{padding:env(safe-area-inset-top,0px) 0 env(safe-area-inset-bottom,0px)}body{margin:0;font:14px system-ui,sans-serif}img{max-width:100%}[hidden]{display:none!important}</style>
+<title>RFDIQ</title>
+<meta name="description" content="RFDIQ turns your SpeechWire ballots into judge records, paradigms and comment insights for speech and debate competitors.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@500;600&family=Space+Grotesk:wght@500;600;700&display=swap">
+<style>
+/* Concept: a dark control-room console. Glass panels over a faint grid, cyan to violet signal color,
+   bottom tab bar on phones, top pill tabs on desktop. Data in mono, headings in Space Grotesk. */
+:root{
+  --bg:#060a13;--bg2:#0a1220;--panel:#0d1526;--panel2:#121c34;--line:#1b2a48;--line2:#2a3d68;
+  --tx:#e8eefc;--mu:#8a9bbf;--ac:#35d8ff;--ac2:#8f7bff;--ok:#38e2a0;--bad:#ff6b8b;--warn:#ffc65a;
+  --on-ac:#04121c;--glow:rgba(53,216,255,.16);--glow2:rgba(143,123,255,.13);--grid:rgba(120,160,255,.07);
+  --fd:"Space Grotesk",system-ui,sans-serif;--fb:"Inter",system-ui,sans-serif;--fm:"JetBrains Mono",ui-monospace,Menlo,monospace;
+  color-scheme:dark;
+}
+@media (prefers-color-scheme:light){:root:not([data-theme="dark"]){
+  --bg:#eef3fb;--bg2:#f7f9fd;--panel:#ffffff;--panel2:#f6f9ff;--line:#d6dfef;--line2:#b8c6e0;
+  --tx:#0b1530;--mu:#566788;--ac:#0a76c4;--ac2:#5b45e0;--ok:#0d8f5f;--bad:#cc2a54;--warn:#a96a00;
+  --on-ac:#ffffff;--glow:rgba(10,118,196,.12);--glow2:rgba(91,69,224,.09);--grid:rgba(40,80,160,.07);color-scheme:light}}
+:root[data-theme="light"]{
+  --bg:#eef3fb;--bg2:#f7f9fd;--panel:#ffffff;--panel2:#f6f9ff;--line:#d6dfef;--line2:#b8c6e0;
+  --tx:#0b1530;--mu:#566788;--ac:#0a76c4;--ac2:#5b45e0;--ok:#0d8f5f;--bad:#cc2a54;--warn:#a96a00;
+  --on-ac:#ffffff;--glow:rgba(10,118,196,.12);--glow2:rgba(91,69,224,.09);--grid:rgba(40,80,160,.07);color-scheme:light}
+:root[data-theme="dark"]{
+  --bg:#060a13;--bg2:#0a1220;--panel:#0d1526;--panel2:#121c34;--line:#1b2a48;--line2:#2a3d68;
+  --tx:#e8eefc;--mu:#8a9bbf;--ac:#35d8ff;--ac2:#8f7bff;--ok:#38e2a0;--bad:#ff6b8b;--warn:#ffc65a;
+  --on-ac:#04121c;--glow:rgba(53,216,255,.16);--glow2:rgba(143,123,255,.13);--grid:rgba(120,160,255,.07);color-scheme:dark}
+
+*,*::before,*::after{box-sizing:border-box}
+html{scroll-padding-top:calc(env(safe-area-inset-top,0px) + 120px)}
+body{margin:0;color:var(--tx);font:15px/1.5 var(--fb);
+  background:radial-gradient(900px 520px at 88% -8%,var(--glow),transparent 62%),radial-gradient(760px 460px at -8% 6%,var(--glow2),transparent 62%),var(--bg);
+  background-attachment:fixed;-webkit-font-smoothing:antialiased}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:40;background:var(--bg)}
+body::after{content:"";position:fixed;inset:0;z-index:0;pointer-events:none;
+  background-image:linear-gradient(var(--grid) 1px,transparent 1px),linear-gradient(90deg,var(--grid) 1px,transparent 1px);
+  background-size:44px 44px;-webkit-mask-image:radial-gradient(ellipse 80% 55% at 50% 0,#000,transparent 75%);mask-image:radial-gradient(ellipse 80% 55% at 50% 0,#000,transparent 75%)}
+.in{max-width:1080px;margin:0 auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+.hd{position:sticky;top:env(safe-area-inset-top,0px);z-index:30;height:58px;background:color-mix(in srgb,var(--bg) 80%,transparent);-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px);border-bottom:1px solid var(--line)}
+.hd .in{height:100%;display:flex;align-items:center;justify-content:space-between;gap:12px}
+.brand{display:flex;align-items:center;gap:10px;font:700 17px var(--fd);letter-spacing:.01em;min-width:0}
+.mark{width:26px;height:26px;flex:none;border-radius:8px;background:linear-gradient(135deg,var(--ac),var(--ac2));position:relative;box-shadow:0 0 22px -4px var(--ac)}
+.mark::after{content:"";position:absolute;inset:7px;border-radius:3px;background:var(--bg);transform:rotate(45deg) scale(.7)}
+.brand b{font-weight:700}.brand span{color:var(--mu);font-weight:500}
+.pill{display:flex;align-items:center;gap:7px;max-width:52%;font:500 11px var(--fm);letter-spacing:.03em;color:var(--mu);border:1px solid var(--line2);border-radius:99px;padding:5px 11px;background:var(--bg2)}
+.pill #status{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.dot{width:7px;height:7px;border-radius:50%;background:var(--warn);flex:none;box-shadow:0 0 10px var(--warn)}
+.pill[data-s="ok"] .dot{background:var(--ok);box-shadow:0 0 10px var(--ok)}
+main{position:relative;z-index:1;padding-top:18px;padding-bottom:56px}
+nav#nav{position:sticky;top:calc(env(safe-area-inset-top,0px) + 58px);z-index:25;display:flex;justify-content:center;padding:12px 0 6px;pointer-events:none}
+nav#nav .seg{pointer-events:auto;display:flex;gap:4px;padding:4px;border:1px solid var(--line2);border-radius:14px;background:color-mix(in srgb,var(--panel) 88%,transparent);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px)}
+nav#nav button{display:flex;align-items:center;gap:8px;border:0;background:transparent;color:var(--mu);font:600 13px var(--fb);padding:9px 14px;border-radius:10px;cursor:pointer;white-space:nowrap}
+nav#nav button:hover{color:var(--tx)}
+nav#nav button.on{color:var(--on-ac);background:linear-gradient(135deg,var(--ac),var(--ac2));box-shadow:0 6px 20px -8px var(--ac)}
+nav#nav .n{font:600 10px var(--fm);padding:1px 6px;border-radius:99px;background:color-mix(in srgb,currentColor 18%,transparent)}
+@media(max-width:719px){
+  nav#nav{position:fixed;inset:auto 0 0 0;top:auto;padding:0;z-index:35;display:block}
+  nav#nav .seg{border-radius:0;border-width:1px 0 0;padding:6px max(8px,env(safe-area-inset-right,0px)) calc(6px + env(safe-area-inset-bottom,0px)) max(8px,env(safe-area-inset-left,0px));gap:2px;background:color-mix(in srgb,var(--bg) 90%,transparent);justify-content:space-between}
+  nav#nav button{flex:1;flex-direction:column;gap:3px;padding:7px 2px;font-size:11px;position:relative;min-width:0}
+  nav#nav .n{position:absolute;top:2px;right:calc(50% - 22px);font-size:9px;padding:0 5px}
+  main{padding-bottom:calc(96px + env(safe-area-inset-bottom,0px))}
+  .pill{max-width:58%}
+}
+h2{font:600 20px var(--fd);margin:0 0 4px;letter-spacing:-.01em}
+.lead{color:var(--mu);margin:0 0 16px;font-size:14px;max-width:62ch}
+.eyebrow{font:600 11px var(--fm);letter-spacing:.12em;text-transform:uppercase;color:var(--ac);margin:0 0 6px}
+.pn{background:linear-gradient(180deg,var(--panel2),var(--panel));border:1px solid var(--line);border-radius:16px;padding:16px;margin-bottom:14px}
+label,.lb{display:block;font:600 11px var(--fm);letter-spacing:.08em;text-transform:uppercase;color:var(--mu);margin:12px 0 5px}
+input,select,textarea{width:100%;padding:10px 12px;border:1px solid var(--line2);border-radius:10px;background:var(--bg2);color:var(--tx);font:14px var(--fb)}
+input:focus,select:focus,textarea:focus,button:focus-visible,summary:focus-visible,a:focus-visible{outline:2px solid var(--ac);outline-offset:2px}
+textarea{min-height:110px;resize:vertical}
+.g2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.g3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+@media(max-width:560px){.g3{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:11px 18px;border:0;border-radius:11px;cursor:pointer;font:600 14px var(--fb);color:var(--on-ac);background:linear-gradient(135deg,var(--ac),var(--ac2));box-shadow:0 8px 26px -10px var(--ac);text-decoration:none;margin-top:14px}
+.btn:hover{filter:brightness(1.08)}
+.btn.ghost{background:transparent;color:var(--tx);border:1px solid var(--line2);box-shadow:none}
+.btn.ghost:hover{border-color:var(--ac);color:var(--ac)}
+.btn.sm{padding:7px 12px;font-size:12px;margin-top:0;border-radius:9px}
+.btn.danger{color:var(--bad);border-color:color-mix(in srgb,var(--bad) 45%,transparent)}
+.chip{display:inline-block;font:600 10.5px var(--fm);letter-spacing:.05em;text-transform:uppercase;padding:3px 9px;border-radius:99px;border:1px solid var(--line2);color:var(--mu);white-space:nowrap}
+.chip.W{color:var(--ok);border-color:color-mix(in srgb,var(--ok) 45%,transparent);background:color-mix(in srgb,var(--ok) 11%,transparent)}
+.chip.L{color:var(--bad);border-color:color-mix(in srgb,var(--bad) 45%,transparent);background:color-mix(in srgb,var(--bad) 11%,transparent)}
+.chip.ty{color:var(--c,var(--mu));border-color:color-mix(in srgb,var(--c,var(--mu)) 45%,transparent);background:color-mix(in srgb,var(--c,var(--mu)) 10%,transparent)}
+.t-Tech{--c:var(--ac)}.t-Flow{--c:var(--ac2)}.t-Lay{--c:var(--warn)}.t-Parent{--c:var(--warn)}.t-Coach{--c:var(--ok)}.t-Unknown{--c:var(--mu)}
+.hint{font-size:12.5px;color:var(--mu);margin:8px 0 0}
+.empty{text-align:center;padding:44px 16px;color:var(--mu)}
+.empty b{display:block;font:600 17px var(--fd);color:var(--tx);margin-bottom:6px}
+.cm{white-space:pre-wrap;color:var(--mu);font-size:14px;margin:10px 0 0;line-height:1.55}
+.cm.box{max-height:220px;overflow:auto;border:1px solid var(--line);border-radius:10px;padding:10px 12px;background:var(--bg2)}
+a.lk{color:var(--ac);text-decoration:none;font-weight:500}a.lk:hover{text-decoration:underline}
+/* import */
+.steps{display:flex;gap:10px;flex-wrap:wrap;margin:0 0 14px;padding:0;list-style:none}
+.steps li{flex:1 1 150px;display:flex;gap:10px;align-items:center;font-size:13px;color:var(--mu)}
+.steps i{font:600 12px var(--fm);font-style:normal;width:26px;height:26px;border-radius:8px;display:grid;place-items:center;border:1px solid var(--line2);color:var(--ac);flex:none}
+.drop{min-height:190px;border:1.5px dashed var(--line2);background:var(--bg2);border-radius:14px;font-size:13.5px}
+.drop:focus{border-color:var(--ac);box-shadow:0 0 0 4px var(--glow)}
+.tiles{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-bottom:14px}
+@media(max-width:640px){.tiles{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.tile{border:1px solid var(--line);border-radius:14px;padding:14px;background:linear-gradient(180deg,var(--panel2),var(--panel))}
+.tile .v{font:700 28px var(--fd);letter-spacing:-.02em;font-variant-numeric:tabular-nums;line-height:1.1}
+.tile .k{font:600 10.5px var(--fm);letter-spacing:.1em;text-transform:uppercase;color:var(--mu);margin-top:6px}
+.tile.hero .v{background:linear-gradient(135deg,var(--ac),var(--ac2));-webkit-background-clip:text;background-clip:text;color:transparent}
+.jt{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:center;padding:9px 0;border-top:1px solid var(--line)}
+.jt:first-of-type{border-top:0}
+.jt select{width:150px;padding:7px 10px}
+.pv{display:grid;gap:8px}
+.pvr{display:flex;align-items:center;gap:10px;padding:10px 12px;border:1px solid var(--line);border-radius:12px;background:var(--bg2);font-size:13px}
+.pvr .m{flex:1;min-width:0}.pvr small{display:block;color:var(--mu);font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+/* ballots */
+.tools{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:14px}
+.tools input{flex:1 1 220px}
+.chips{display:flex;gap:6px}
+.chips button{border:1px solid var(--line2);background:transparent;color:var(--mu);font:600 12px var(--fb);padding:8px 13px;border-radius:99px;cursor:pointer}
+.chips button.on{color:var(--on-ac);background:linear-gradient(135deg,var(--ac),var(--ac2));border-color:transparent}
+.tg{margin:20px 0 8px;display:flex;justify-content:space-between;align-items:baseline;gap:10px}
+.tg h3{font:600 15px var(--fd);margin:0;min-width:0}.tg span{font:500 11px var(--fm);color:var(--mu);white-space:nowrap}
+details.bl{border:1px solid var(--line);border-radius:14px;background:linear-gradient(180deg,var(--panel2),var(--panel));margin-bottom:8px;overflow:hidden}
+details.bl[open]{border-color:var(--line2)}
+details.bl>summary{list-style:none;cursor:pointer;display:grid;grid-template-columns:62px minmax(0,1fr) auto 14px;gap:12px;align-items:center;padding:12px 14px}
+details.bl>summary::-webkit-details-marker{display:none}
+details.bl>summary::after{content:"";width:7px;height:7px;border-right:2px solid var(--mu);border-bottom:2px solid var(--mu);transform:rotate(45deg);transition:transform .15s;justify-self:end;margin-top:-3px}
+details.bl[open]>summary::after{transform:rotate(-135deg);margin-top:3px}
+.rd{font:600 11px var(--fm);text-align:center;padding:6px 4px;border-radius:9px;border:1px solid var(--line2);color:var(--ac);background:var(--bg2);letter-spacing:.03em}
+.who b{display:block;font-weight:600;font-size:14.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.who small{display:flex;gap:6px;align-items:center;flex-wrap:wrap;color:var(--mu);font-size:12px;margin-top:3px}
+.res{display:flex;flex-direction:column;align-items:flex-end;gap:4px}
+.res em{font:600 12px var(--fm);font-style:normal;color:var(--mu)}
+.bd{padding:2px 16px 16px;border-top:1px solid var(--line)}
+.bd .cm b{color:var(--tx)}
+@media(max-width:480px){details.bl>summary{grid-template-columns:48px minmax(0,1fr) auto 10px;gap:9px;padding:11px 11px}.rd{font-size:10px}}
+/* judges */
+.conn{display:flex;align-items:center;gap:12px;flex-wrap:wrap;justify-content:space-between}
+.conn h2{margin:0 0 2px}.conn p{margin:0;font-size:13px;color:var(--mu)}
+.acts{display:flex;gap:8px;flex-wrap:wrap}
+details.set{margin-top:12px;border-top:1px solid var(--line);padding-top:10px}
+details.set>summary{cursor:pointer;font:600 12px var(--fm);letter-spacing:.06em;text-transform:uppercase;color:var(--mu);list-style:none}
+details.set>summary::-webkit-details-marker{display:none}
+details.set>summary::before{content:"+ "}details.set[open]>summary::before{content:"\2212  "}
+.row{display:flex;gap:8px}.row input{flex:1;min-width:0}
+details.jc>summary{grid-template-columns:minmax(0,1fr) auto 14px}
+.stat{text-align:right;font:500 12px var(--fm);color:var(--mu);font-variant-numeric:tabular-nums}
+.stat b{color:var(--tx);font-weight:600}
+.track{height:7px;border-radius:99px;background:var(--line);overflow:hidden}
+.track i{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,var(--ac),var(--ok))}
+.jx{display:grid;grid-template-columns:150px minmax(0,1fr);gap:14px;align-items:end;margin-top:12px}
+@media(max-width:480px){.jx{grid-template-columns:1fr}}
+.par{margin-top:14px;border-top:1px solid var(--line);padding-top:12px}
+.par .acts{margin-top:10px;align-items:center}
+.par details{margin-top:12px}.par summary{cursor:pointer;font:600 12px var(--fm);color:var(--mu);letter-spacing:.05em;text-transform:uppercase}
+/* insights */
+.brow{display:grid;grid-template-columns:150px minmax(0,1fr) 92px 46px;gap:10px;align-items:center;padding:8px 0;font-size:13px}
+.brow .bl2{font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.brow .bv{font:500 12px var(--fm);text-align:right;font-variant-numeric:tabular-nums}.brow .bv em{font-style:normal;color:var(--mu);margin-left:6px}
+.brow .bp{font:500 12px var(--fm);color:var(--mu);text-align:right}
+.bh{display:grid;grid-template-columns:150px minmax(0,1fr) 92px 46px;gap:10px;font:600 10px var(--fm);letter-spacing:.1em;text-transform:uppercase;color:var(--mu)}
+.bh span:nth-child(3),.bh span:nth-child(4){text-align:right}
+@media(max-width:480px){.brow,.bh{grid-template-columns:78px minmax(0,1fr) 78px 36px;gap:8px}}
+.words{display:flex;flex-wrap:wrap;gap:7px;margin-top:10px}
+.insight{font-size:14px;color:var(--tx);border:1px solid color-mix(in srgb,var(--ac) 35%,transparent);background:color-mix(in srgb,var(--ac) 7%,transparent);border-radius:14px;padding:12px 14px;margin-bottom:14px}
+#toast{position:fixed;left:50%;bottom:24px;transform:translate(-50%,20px);z-index:60;opacity:0;pointer-events:none;transition:.2s;background:var(--panel2);border:1px solid var(--ac);color:var(--tx);padding:10px 16px;border-radius:12px;font-size:13px;max-width:calc(100vw - 32px);box-shadow:0 10px 40px -10px var(--ac)}
+#toast.on{opacity:1;transform:translate(-50%,0)}
+@media(max-width:719px){#toast{bottom:calc(86px + env(safe-area-inset-bottom,0px))}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+/* ---------- RFDIQ home ---------- */
+:root{--t-pace:#ff9a4d;--t-evid:#35d8ff;--t-deliv:#c084fc;--t-clar:#38e2a0;--t-strat:#6b95ff;--t-cx:#ff6b8b;--t-reb:#ffc65a;--t-struct:#2dd4bf}
+@media (prefers-color-scheme:light){:root:not([data-theme="dark"]){--t-pace:#c2570a;--t-evid:#0a76c4;--t-deliv:#8a3fd1;--t-clar:#0d8f5f;--t-strat:#3b5fe0;--t-cx:#cc2a54;--t-reb:#a96a00;--t-struct:#0f8f80}}
+:root[data-theme="light"]{--t-pace:#c2570a;--t-evid:#0a76c4;--t-deliv:#8a3fd1;--t-clar:#0d8f5f;--t-strat:#3b5fe0;--t-cx:#cc2a54;--t-reb:#a96a00;--t-struct:#0f8f80}
+.th-pace{--c:var(--t-pace)}.th-evid{--c:var(--t-evid)}.th-deliv{--c:var(--t-deliv)}.th-clar{--c:var(--t-clar)}.th-strat{--c:var(--t-strat)}.th-cx{--c:var(--t-cx)}.th-reb{--c:var(--t-reb)}.th-struct{--c:var(--t-struct)}
+#view:not([data-t="home"]){max-width:940px;margin-left:auto;margin-right:auto}
+.brand .iq{background:linear-gradient(135deg,var(--ac),var(--ac2));-webkit-background-clip:text;background-clip:text;color:transparent;font-weight:700}
+.brand svg{flex:none;filter:drop-shadow(0 0 12px color-mix(in srgb,var(--ac) 55%,transparent))}
+.herow{position:relative;overflow:hidden;border:1px solid var(--line2);border-radius:28px;padding:clamp(22px,4vw,44px);
+  background:radial-gradient(700px 360px at 90% 0,var(--glow),transparent 65%),radial-gradient(600px 340px at 0 100%,var(--glow2),transparent 65%),linear-gradient(180deg,color-mix(in srgb,var(--panel2) 70%,transparent),color-mix(in srgb,var(--bg) 60%,transparent))}
+#fx{position:absolute;inset:0;width:100%;height:100%;z-index:0}
+.hero{position:relative;z-index:1;display:grid;grid-template-columns:minmax(0,1.08fr) minmax(0,.92fr);gap:clamp(20px,4vw,48px);align-items:center}
+@media(max-width:900px){.hero{grid-template-columns:minmax(0,1fr)}}
+.hero h1{font:700 clamp(40px,7vw,78px)/1 var(--fd);letter-spacing:-.04em;margin:10px 0 18px}
+.rotw{display:inline-block;background:linear-gradient(120deg,var(--ac),var(--ac2) 60%,var(--t-cx));-webkit-background-clip:text;background-clip:text;color:transparent;transition:opacity .25s,transform .25s;padding-right:.04em}
+.rotw.out{opacity:0;transform:translateY(.25em)}
+.rotw::after{content:"";display:inline-block;width:.07em;height:.82em;margin-left:.08em;vertical-align:-.04em;background:var(--ac);animation:blink 1s steps(1) infinite}
+@keyframes blink{50%{opacity:0}}
+.hero .sub{font-size:clamp(15px,1.8vw,18px);color:var(--mu);max-width:48ch;margin:0 0 22px}
+.hero .acts{gap:10px}.hero .btn{margin-top:0;padding:13px 22px;font-size:15px}
+.mag{transition:transform .15s}
+.live{display:flex;gap:10px;flex-wrap:wrap;margin-top:24px}
+.live .chip{font-size:11.5px;padding:6px 12px;background:color-mix(in srgb,var(--bg) 55%,transparent)}
+.live b{color:var(--tx);font-weight:600}
+.hcw{position:relative;padding:12px}
+.hc{position:relative;background:linear-gradient(180deg,color-mix(in srgb,var(--panel2) 94%,transparent),var(--panel));border:1px solid var(--line2);border-radius:20px;padding:18px;
+  box-shadow:0 36px 80px -34px rgba(0,0,0,.7),0 0 70px -30px var(--ac);transform:perspective(1000px) rotateX(var(--rx,0deg)) rotateY(var(--ry,0deg));transition:transform .18s ease-out;will-change:transform}
+.hc-top{display:flex;justify-content:space-between;gap:8px;align-items:center}
+.hc-j{margin:14px 0 4px;display:flex;justify-content:space-between;gap:10px;align-items:flex-end}
+.hc-j b{font:600 17px var(--fd)}.hc-j small{display:block;color:var(--mu);font-size:12px;margin-top:2px}
+.hc-j .sc{font:700 34px var(--fd);letter-spacing:-.03em;text-align:right;line-height:1;font-variant-numeric:tabular-nums}
+.hc-j .sc small{font:600 10px var(--fm);letter-spacing:.1em;text-transform:uppercase;margin-top:4px}
+.hc-body{border-top:1px solid var(--line);margin-top:12px;padding-top:6px}
+.hc-mini{display:grid;gap:7px;margin-top:12px;border-top:1px solid var(--line);padding-top:12px}
+.mrow{display:grid;grid-template-columns:74px minmax(0,1fr) 22px;gap:8px;align-items:center;font:600 10px var(--fm);letter-spacing:.07em;text-transform:uppercase;color:var(--mu)}
+.mrow .track i{background:var(--c);height:100%}.mrow b{color:var(--tx);text-align:right}
+.fl{position:absolute;z-index:3;animation:fl 5.5s ease-in-out infinite;box-shadow:0 10px 30px -10px rgba(0,0,0,.6)}
+.fl.a{top:-4px;right:6%;animation-delay:-1s}.fl.b{bottom:-6px;left:8%;animation-delay:-2.5s}.fl.c{bottom:-4px;right:12%;animation-delay:-4s}
+@keyframes fl{0%,100%{transform:translateY(0)}50%{transform:translateY(-9px)}}
+@media(max-width:520px){.fl.b{left:0}}
+.mq{overflow:hidden;margin:22px 0 6px;-webkit-mask-image:linear-gradient(90deg,transparent,#000 10%,#000 90%,transparent);mask-image:linear-gradient(90deg,transparent,#000 10%,#000 90%,transparent)}
+.mq>div{display:flex;gap:12px;width:max-content;animation:mq 40s linear infinite}
+@keyframes mq{to{transform:translateX(-50%)}}
+.mq .chip{font-size:12px;padding:7px 14px}
+.sec{margin-top:44px}
+.sec>h2{font:700 clamp(26px,4vw,38px)/1.05 var(--fd);letter-spacing:-.03em;margin:0 0 8px}
+.sec>.lead{margin-bottom:20px}
+.how{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+@media(max-width:760px){.how{grid-template-columns:minmax(0,1fr)}}
+.sp{position:relative;overflow:hidden;border:1px solid var(--line);border-radius:18px;padding:20px;background:linear-gradient(180deg,var(--panel2),var(--panel))}
+.sp::before{content:"";position:absolute;inset:0;pointer-events:none;opacity:0;transition:opacity .2s;background:radial-gradient(260px circle at var(--mx,50%) var(--my,50%),color-mix(in srgb,var(--ac) 22%,transparent),transparent 70%)}
+.sp:hover::before{opacity:1}.sp:hover{border-color:var(--line2)}
+.sp .no{font:600 12px var(--fm);color:var(--ac);letter-spacing:.1em}
+.sp h3{font:600 19px var(--fd);margin:10px 0 6px;letter-spacing:-.01em}.sp p{margin:0;color:var(--mu);font-size:14px}
+.sp>*{position:relative}
+.dec-grid{display:grid;grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr);gap:16px;align-items:start}
+@media(max-width:820px){.dec-grid{grid-template-columns:minmax(0,1fr)}}
+.dec textarea{min-height:260px;font-size:13.5px;line-height:1.6}
+.legend{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px}
+.legend button{cursor:pointer;display:inline-flex;gap:6px;align-items:center;background:color-mix(in srgb,var(--c) 11%,transparent);color:var(--c);border-color:color-mix(in srgb,var(--c) 45%,transparent);transition:opacity .15s}
+.legend button.off{opacity:.3}.legend button em{font-style:normal;color:var(--tx)}
+.tone{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-bottom:10px}
+.tone div{border:1px solid var(--line);border-radius:12px;padding:10px 12px;background:var(--bg2)}
+.tone b{display:block;font:700 22px var(--fd);font-variant-numeric:tabular-nums}.tone span{font:600 10px var(--fm);letter-spacing:.1em;text-transform:uppercase;color:var(--mu)}
+.tone .p b{color:var(--ok)}.tone .f b{color:var(--warn)}
+.dline{display:flex;gap:10px;padding:9px 0;border-top:1px solid var(--line);font-size:14px;line-height:1.6}
+.dline:first-child{border-top:0}
+.tdot{width:8px;height:8px;border-radius:50%;margin-top:9px;flex:none;background:var(--line2)}
+.tdot.p{background:var(--ok);box-shadow:0 0 8px var(--ok)}.tdot.f{background:var(--warn);box-shadow:0 0 8px var(--warn)}
+mark{background:color-mix(in srgb,var(--c) 20%,transparent);color:inherit;border-bottom:2px solid var(--c);border-radius:4px;padding:0 3px}
+mark.dim{background:none;border-color:transparent}
+.radwrap{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:18px;align-items:center}
+@media(max-width:760px){.radwrap{grid-template-columns:minmax(0,1fr)}}
+.rad{width:100%;max-width:400px;margin:0 auto;display:block;overflow:visible}
+.rad text{font:600 9.5px var(--fm);letter-spacing:.06em;text-transform:uppercase;fill:var(--mu)}
+.rad .pt{cursor:pointer;transition:r .15s}.rad .pt:hover,.rad .pt:focus{r:7}
+.rdo{min-height:64px;border:1px solid var(--line);border-radius:14px;padding:12px 14px;background:var(--bg2);font-size:14px}
+.rdo b{font:600 16px var(--fd)}
+.top3{display:grid;gap:8px;margin-top:12px}
+.thr{border:1px solid var(--line);border-radius:14px;background:linear-gradient(180deg,var(--panel2),var(--panel));margin-bottom:8px;overflow:hidden}
+.thr>summary{list-style:none;cursor:pointer;display:grid;grid-template-columns:110px minmax(0,1fr) 84px;gap:12px;align-items:center;padding:12px 14px;font-size:13.5px}
+.thr>summary::-webkit-details-marker{display:none}
+.thr .nm{font-weight:600;color:var(--c);display:flex;gap:8px;align-items:center}.thr .nm::before{content:"";width:9px;height:9px;border-radius:3px;background:var(--c)}
+.split{display:flex;height:8px;border-radius:99px;overflow:hidden;background:var(--line)}
+.split i{display:block;height:100%}.split .p{background:var(--ok)}.split .f{background:var(--warn)}
+.thr .ct{font:500 12px var(--fm);text-align:right;color:var(--mu)}.thr .ct b{color:var(--tx)}
+.thr .q{padding:2px 16px 14px;border-top:1px solid var(--line)}
+.qt{border-top:1px solid var(--line);padding:10px 0;font-size:13.5px}.qt:first-child{border-top:0}
+.qt small{display:block;font:500 11px var(--fm);color:var(--mu);margin-top:4px}
+@media(max-width:480px){.thr>summary{grid-template-columns:86px minmax(0,1fr) 62px;gap:8px}}
+footer.ft{margin-top:56px;padding-top:20px;border-top:1px solid var(--line);color:var(--mu);font-size:13px;display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}
+@media(prefers-reduced-motion:reduce){.fl,.mq>div,.rotw::after{animation:none!important}.hc{transition:none}}
+/* ---------- get started ---------- */
+.hdr{display:flex;align-items:center;gap:10px;min-width:0;justify-content:flex-end}
+.av{display:flex;align-items:center;gap:8px;border:1px solid var(--line2);background:var(--bg2);color:var(--tx);border-radius:99px;padding:3px 12px 3px 3px;font:600 13px var(--fb);cursor:pointer}
+.av i{font:700 12px var(--fm);font-style:normal;width:28px;height:28px;border-radius:50%;display:grid;place-items:center;color:var(--on-ac);background:linear-gradient(135deg,var(--ac),var(--ac2))}
+@media(max-width:520px){.pill #status{display:none}.pill{padding:8px}.av span{display:none}.av{padding:3px}}
+.startg{display:grid;grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr);gap:18px;align-items:start}
+@media(max-width:820px){.startg{grid-template-columns:minmax(0,1fr)}}
+.perks{list-style:none;margin:16px 0 0;padding:0;display:grid;gap:12px}
+.perks li{display:flex;gap:12px;align-items:flex-start;font-size:14px;color:var(--mu)}
+.perks li b{display:block;color:var(--tx);font-weight:600;font-size:14.5px}
+.perks i{flex:none;width:26px;height:26px;border-radius:8px;display:grid;place-items:center;font-style:normal;font:700 13px var(--fm);color:var(--on-ac);background:linear-gradient(135deg,var(--ac),var(--ac2))}
+.prog{display:flex;gap:6px;margin-bottom:18px}
+.prog i{flex:1;height:5px;border-radius:99px;background:var(--line)}
+.prog i.on{background:linear-gradient(90deg,var(--ac),var(--ac2))}
+.chips.wrap{flex-wrap:wrap}
+.chips.wrap button{padding:9px 14px}
+.bigav{width:64px;height:64px;border-radius:20px;display:grid;place-items:center;font:700 24px var(--fd);color:var(--on-ac);background:linear-gradient(135deg,var(--ac),var(--ac2));box-shadow:0 0 40px -8px var(--ac)}
+.acct-note{margin-top:14px;border:1px solid var(--line2);border-radius:14px;padding:12px 14px;background:var(--bg2);font-size:13.5px;color:var(--mu)}
+.acct-note b{color:var(--tx)}
+.prof{display:flex;gap:16px;align-items:center;flex-wrap:wrap}
+.prof h2{margin:0}
+/* ---------- plans ---------- */
+.lnk{background:none;border:0;color:var(--mu);font:600 13px var(--fb);cursor:pointer;padding:8px 6px}.lnk:hover{color:var(--tx)}
+.billtog{display:inline-flex;gap:4px;padding:4px;border:1px solid var(--line2);border-radius:99px;background:var(--bg2);margin-bottom:18px}
+.billtog button{border:0;background:transparent;color:var(--mu);font:600 13px var(--fb);padding:8px 16px;border-radius:99px;cursor:pointer}
+.billtog button.on{color:var(--on-ac);background:linear-gradient(135deg,var(--ac),var(--ac2))}
+.billtog em{font:600 10px var(--fm);font-style:normal;margin-left:6px;color:var(--ok)}.billtog button.on em{color:var(--on-ac)}
+.plans{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;align-items:stretch}
+@media(max-width:860px){.plans{grid-template-columns:minmax(0,1fr)}}
+.plan{position:relative;display:flex;flex-direction:column;border:1px solid var(--line);border-radius:20px;padding:22px;background:linear-gradient(180deg,var(--panel2),var(--panel))}
+.plan.pop{border-color:transparent;background:linear-gradient(var(--panel2),var(--panel)) padding-box,linear-gradient(135deg,var(--ac),var(--ac2)) border-box;border:1.5px solid transparent;box-shadow:0 30px 70px -40px var(--ac)}
+.plan .tag{position:absolute;top:-11px;right:18px;font:600 10px var(--fm);letter-spacing:.1em;text-transform:uppercase;color:var(--on-ac);background:linear-gradient(135deg,var(--ac),var(--ac2));padding:4px 10px;border-radius:99px}
+.plan h3{font:600 18px var(--fd);margin:0}
+.plan .pr{font:700 40px var(--fd);letter-spacing:-.03em;margin:10px 0 2px;font-variant-numeric:tabular-nums}.plan .pr small{font:500 13px var(--fb);color:var(--mu);letter-spacing:0}
+.plan .sb{font-size:12.5px;color:var(--mu);min-height:19px;margin:0 0 14px}
+.plan ul{list-style:none;padding:0;margin:0 0 18px;display:grid;gap:9px;font-size:14px;flex:1}
+.plan li{display:flex;gap:9px;align-items:flex-start}.plan li::before{content:"";flex:none;width:16px;height:16px;margin-top:3px;border-radius:50%;background:color-mix(in srgb,var(--ok) 18%,transparent) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M4.5 8.2l2.3 2.3 4.7-4.9' fill='none' stroke='%2338e2a0' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/100% no-repeat}
+.plan li.soon{color:var(--mu)}
+.plan .btn{width:100%;margin-top:0}
+.plan .btn[disabled]{opacity:.55;cursor:default;filter:none}
+.nudge{display:flex;gap:16px;align-items:center;justify-content:space-between;border:1px solid color-mix(in srgb,var(--warn) 50%,transparent);background:color-mix(in srgb,var(--warn) 8%,transparent);border-radius:16px;padding:14px 16px;margin-bottom:14px}
+.nudge>div{flex:1;min-width:0}.nudge b{display:block;font-size:14.5px}.nudge span{display:block;font-size:13px;color:var(--mu);margin:2px 0 8px}
+.nudge .track i{background:linear-gradient(90deg,var(--warn),var(--bad))}.nudge .btn{margin:0;flex:none}
+@media(max-width:520px){.nudge{flex-direction:column;align-items:stretch}}
+#modal{position:fixed;inset:0;z-index:80;display:grid;place-items:center;padding:16px;background:color-mix(in srgb,var(--bg) 70%,transparent);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
+#modal[hidden]{display:none}
+.mbox{width:100%;max-width:440px;border:1px solid var(--line2);border-radius:20px;padding:24px;background:linear-gradient(180deg,var(--panel2),var(--panel));box-shadow:0 40px 100px -30px rgba(0,0,0,.8),0 0 60px -30px var(--ac)}
+.mbox h3{font:700 22px var(--fd);letter-spacing:-.02em;margin:0 0 8px}.mbox p{color:var(--mu);margin:0 0 6px;font-size:14.5px}
+.mbox .acts{margin-top:18px;flex-direction:column}.mbox .btn{margin-top:0;width:100%}
+.lockq{text-align:center;padding:20px 8px 8px}.lockq b{display:block;font:600 15px var(--fd);margin-bottom:4px}.lockq p{margin:0 0 12px;color:var(--mu);font-size:13.5px}
+.pick{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:4px}
+@media(max-width:520px){.pick{grid-template-columns:minmax(0,1fr)}}
+.pickc{text-align:left;cursor:pointer;border:1.5px solid var(--line2);border-radius:14px;padding:14px;background:var(--bg2);color:var(--tx);font:inherit}
+.pickc.on{border-color:var(--ac);box-shadow:0 0 0 4px var(--glow)}
+.pickc b{display:block;font:600 15px var(--fd)}.pickc span{display:block;font-size:13px;color:var(--mu);margin-top:4px}
+.sum{display:grid;gap:10px;margin:6px 0 4px}.sum div{display:flex;justify-content:space-between;gap:12px;padding:10px 0;border-top:1px solid var(--line);font-size:14.5px}.sum div:first-child{border-top:0}.sum b{font-variant-numeric:tabular-nums}
+.ft{display:flex;gap:18px;justify-content:center;flex-wrap:wrap;padding:28px 16px 40px;font-size:13px;color:var(--mu)}.ft a{color:var(--mu)}.ft a:hover{color:var(--tx)}
+.pw{display:flex;gap:8px}.pw input{flex:1;min-width:0}.alt{margin:14px 0 0;font-size:14px;color:var(--mu)}.alt button{background:none;border:0;padding:0;color:var(--ac);font:inherit;cursor:pointer;text-decoration:underline}
+@media(max-width:520px){#hd-login{display:none}}
+.proof{text-align:center;padding:clamp(28px,5vw,52px) 20px}
+.proof .big{font:700 clamp(54px,9vw,96px)/1 var(--fd);letter-spacing:-.04em;font-variant-numeric:tabular-nums;background:linear-gradient(135deg,var(--ac),var(--ac2));-webkit-background-clip:text;background-clip:text;color:transparent}
+.proof h2{font:700 clamp(22px,3.4vw,32px)/1.15 var(--fd);letter-spacing:-.02em;margin:6px 0 8px}
+.proof p{color:var(--mu);margin:0 auto;max-width:52ch}
+.adm{margin-top:18px}
+</style>
+
+</head><body>
+<header class="hd"><div class="in">
+  <div class="brand"><svg width="30" height="30" viewBox="0 0 32 32" aria-hidden="true"><defs><linearGradient id="lg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" style="stop-color:var(--ac)"/><stop offset="1" style="stop-color:var(--ac2)"/></linearGradient></defs><rect width="32" height="32" rx="9" fill="url(#lg)"/><path d="M8 11h10M8 16h16M8 21h9" stroke="var(--on-ac)" stroke-width="2.4" stroke-linecap="round" fill="none"/><circle cx="23.5" cy="21" r="3" fill="var(--on-ac)"/></svg><div><b>RFD</b><span class="iq">IQ</span></div></div>
+  <div class="hdr"><div class="pill" id="pill" data-s="local"><i class="dot"></i><span id="status">Loading…</span></div><div id="acct"></div></div>
+</div></header>
+<nav id="nav" aria-label="Sections"></nav>
+<main class="in"><div id="view"></div></main>
+<div class="ft"><span>© RFDIQ</span><a href="privacy.html">Privacy</a><a href="terms.html">Terms</a></div>
+<div id="modal" hidden></div>
+<div id="toast" role="status"></div>
+
+<script src="config.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+<script>
+const JT=["Lay","Parent","Flow","Tech","Coach/Experienced","Unknown"];
+const EV=["Policy","LD","PF","Congress","Extemp","Impromptu","Original Oratory","Humorous Interp","Dramatic Interp","Duo","Informative","Prose","Poetry","Other"];
+const TABS=["home","imp","log","judges","stats"];
+const ROUTES=[...TABS,"add","start","plans","checkout","auth"];
+const esc=s=>String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const $=s=>document.querySelector(s);
+let B=[],mode="load",tab="home",draft={},filter="",rf="all",imp=null,J={},P=null;
+const OPEN=new Set();
+/* Plan settings. Everything marked TBD is a placeholder to decide later. */
+const CFG={freeBallots:15,nudgeAt:.7,proPrice:8,teamPrice:25,annualMonths:10};
+const jk=n=>String(n||"").trim().toLowerCase();
+const tc=t=>"t-"+String(t||"Unknown").split("/")[0];
+let tt;function toast(m){const t=$("#toast");t.textContent=m;t.classList.add("on");clearTimeout(tt);tt=setTimeout(()=>t.classList.remove("on"),3400)}
+function status(txt,s){$("#status").textContent=txt;$("#pill").dataset.s=s;$("#pill").title=txt}
+const RM=()=>matchMedia("(prefers-reduced-motion:reduce)").matches;
+
+
+/* storage: Supabase (real accounts, row-level security) */
+const CONF=window.RFDIQ_CONFIG||{};
+let SB=null,USER=null,RECOVERY=false,DEB=null;
+const limitErr=e=>/free_limit/.test(String((e&&e.message)||e||""));
+async function saveMany(list){
+  if(!USER||!list.length)return false;
+  const {error}=await SB.from("ballots").upsert(list.map(b=>({user_id:USER.id,id:b.id,data:b})));
+  if(error){if(limitErr(error))paywall({need:list.length});else toast("Could not save. Try again.");return false}
+  const ids=new Set(list.map(b=>b.id));B=B.filter(x=>!ids.has(x.id)).concat(list);render();return true;
+}
+async function save(b){return saveMany([b])}
+async function del(id){
+  if(!USER)return;
+  const {error}=await SB.from("ballots").delete().eq("user_id",USER.id).eq("id",id);
+  if(error){toast("Could not delete. Try again.");return}
+  B=B.filter(x=>x.id!==id);render();
+}
+async function saveJ(j){
+  if(!USER)return;
+  const {error}=await SB.from("judges").upsert({user_id:USER.id,key:j.key,data:j});
+  if(error){toast("Could not save. Try again.");return}
+  J[j.key]=j;render();
+}
+async function loadAll(){
+  const uid=USER.id;
+  const [p,bl,jl,sb]=await Promise.all([
+    SB.from("profiles").select("*").eq("id",uid).maybeSingle(),
+    SB.from("ballots").select("data").eq("user_id",uid).order("created_at",{ascending:true}).limit(5000),
+    SB.from("judges").select("data").eq("user_id",uid).limit(5000),
+    SB.from("subscriptions").select("*").eq("user_id",uid).maybeSingle()]);
+  if(p.error||bl.error||jl.error)throw (p.error||bl.error||jl.error);
+  B=(bl.data||[]).map(r=>r.data);J={};(jl.data||[]).forEach(r=>{J[r.data.key]=r.data});
+  const sub=sb.data,pro=!!sub&&["active","trialing"].includes(sub.status);
+  P=p.data?{kind:"profile",name:p.data.name,email:p.data.email||USER.email,role:p.data.role,school:p.data.school,events:p.data.events||[],goals:p.data.goals||[],notify:!!p.data.notify,plan:pro?"pro":"free",billing:sub&&sub.interval==="year"?"yr":"mo",hasBilling:!!(sub&&sub.stripe_customer_id)}:null;
+}
+async function applySession(sess){
+  if(!sess||!sess.user){USER=null;B=[];J={};P=null;mode="out";status("Signed out","local");render();return}
+  USER=sess.user;
+  try{await loadAll();mode="db";status("Private · synced to your account","ok")}
+  catch(e){mode="out";USER=null;const why=String((e&&(e.message||e.details))||"unknown error").slice(0,140);try{console.error("RFDIQ load error",e)}catch(x){}status("Could not load your data","local");toast("Could not load your data: "+why)}
+  render();
+}
+async function logOut(){try{await SB.auth.signOut()}catch(e){}await applySession(null);go("home")}
+
+/* parsing pasted ballots (best effort; always editable) */
+function parse(t){
+  const g=re=>{const m=t.match(re);return m?m[1].trim():""};
+  const o={};
+  o.judge=g(/judge(?:\s*name)?\s*[:\-]\s*([^\n]+)/i);
+  o.tournament=g(/tournament\s*[:\-]\s*([^\n]+)/i);
+  o.event=g(/event\s*[:\-]\s*([^\n]+)/i);
+  o.round=g(/round\s*[:#\-]?\s*([\w ]{1,14})/i);
+  o.rank=g(/\brank(?:ing)?\s*[:\-]\s*(\d+)/i);
+  o.points=g(/(?:speaker\s*)?(?:points|speaks)\s*[:\-]\s*([\d.]+)/i);
+  const r=g(/(?:decision|result|vote)\s*[:\-]\s*([^\n]+)/i);
+  if(/\b(win|won)\b/i.test(r))o.result="Win";else if(/\b(loss|lost|lose)\b/i.test(r))o.result="Loss";
+  const c=t.match(/(?:comments?|rfd|reason for decision)\s*[:\-]\s*([\s\S]+)/i);
+  o.comments=(c?c[1]:t).trim();
+  return o;
+}
+function judgeType(n){const k=jk(n);if(J[k]&&J[k].jtype)return J[k].jtype;const m=B.filter(b=>jk(b.judge)===k&&b.jtype);return m.length?m.sort((a,b)=>b.ts-a.ts)[0].jtype:""}
+function rec(list){const w=list.filter(b=>b.result==="Win").length,l=list.filter(b=>b.result==="Loss").length;return{w,l,n:w+l}}
+function avgPts(list){const p=list.map(b=>parseFloat(b.points)).filter(x=>!isNaN(x));return p.length?(p.reduce((a,b)=>a+b,0)/p.length).toFixed(1):"–"}
+const pct=r=>r.n?Math.round(100*r.w/r.n)+"%":"–";
+
+
+/* Tabroom paradigms */
+function tabUrl(name){const p=String(name||"").trim().split(/\s+/);const f=p[0]||"",l=p.length>1?p[p.length-1]:"";return "https://www.tabroom.com/index/paradigm.mhtml?search_first="+encodeURIComponent(f)+"&search_last="+encodeURIComponent(l)}
+function classifyPar(t){
+  t=(t||"").toLowerCase();
+  const c=r=>(t.match(r)||[]).length;
+  if(t.trim().length<25)return "Unknown";
+  const tech=c(/\b(tabula rasa|tab judge|kritiks?|k's|ks|theory|spread|spreading|speed|flow|disclosure|topicality|line by line|voters?|policymaker|policy maker|competing interpretations?|framework|phil|dropped|extend|warrant|impact calc)\b/g);
+  const lay=c(/\b(lay|no experience|first time|community judge|not a debater|persuasi\w+|conversational|slow|no jargon|traditional|speak clearly|don'?t spread|do not spread|no spreading)\b/g);
+  if(tech>=4)return "Tech";
+  if(lay>=2&&tech<3)return /\bparent\b/.test(t)?"Parent":"Lay";
+  if(tech>=2)return "Flow";
+  if(/\b(coach|coached|former debater|debated|competed|years of experience)\b/.test(t))return "Coach/Experienced";
+  if(/\bparent\b/.test(t))return "Parent";
+  return lay?"Lay":"Unknown";
+}
+const PX=()=>{try{return localStorage.getItem("sd_proxy")||CONF.TABROOM_WORKER_URL||""}catch(e){return CONF.TABROOM_WORKER_URL||""}};
+async function fetchPar(k,name,id){
+  const px=PX(),p=String(name).trim().split(/\s+/);
+  const q=px?px+(px.includes("?")?"&":"?")+(id?"id="+id:"first="+encodeURIComponent(p[0])+"&last="+encodeURIComponent(p.length>1?p[p.length-1]:"")):tabUrl(name);
+  let txt="";
+  try{
+    const ctl=new AbortController(),to=setTimeout(()=>ctl.abort(),25000);
+    const res=await fetch(q,{signal:ctl.signal});clearTimeout(to);
+    if(!res.ok)throw new Error("HTTP "+res.status);
+    if(px){
+      const d=await res.json();
+      if(d.error)throw new Error(d.error);
+      if(d.matches&&!d.text)return "Several judges match ("+d.matches.slice(0,4).map(m=>m.name).join(", ")+"). Use the link and paste the right one.";
+      txt=d.text||"";
+    }else{
+      const doc=new DOMParser().parseFromString(await res.text(),"text/html");
+      txt=(doc.body.textContent||"").replace(/[ \t]+/g," ").replace(/\n\s*\n+/g,"\n\n").trim();
+    }
+  }catch(e){return px?"Could not fetch: "+(e&&e.message?e.message:"error"):"Blocked by Tabroom. Add your Worker link above, or use the link and paste."}
+  if(txt.length<25)return "No paradigm text found. Use the link and paste instead.";
+  const type=classifyPar(txt);
+  await saveJ({kind:"judge",key:k,name,paradigm:txt.slice(0,6000),jtype:type!=="Unknown"?type:((J[k]&&J[k].jtype)||"")});
+  if(type!=="Unknown")for(const x of B.filter(x=>(jk(x.judge)||"unknown")===k))await save({...x,jtype:type});
+  return "Saved as "+type;
+}
+function connPanel(){
+  const px=PX();
+  return `<div class="pn"><div class="conn"><div><h2>Tabroom paradigms</h2><p>${px?"Auto-fetch is connected. Paradigms are pulled and every judge is sorted for you.":"Link each judge to Tabroom, or connect auto-fetch to pull paradigms in one tap."}</p></div>
+  <div class="acts">${px?`<button class="btn sm" id="pfall">Fetch all paradigms</button>`:""}<span class="chip ${px?"W":""}">${px?"Connected":"Not connected"}</span></div></div>
+  <details class="set"${px?"":" open"}><summary>Connection settings</summary>
+  <label for="pxu">Worker link</label><div class="row"><input id="pxu" placeholder="https://your-worker.your-name.workers.dev" value="${esc(px)}"><button class="btn sm ghost" id="pxs">Save</button></div>
+  <label for="lk">Look up any judge</label><div class="row"><input id="lk" placeholder="First Last"><a class="btn sm ghost" id="lka" target="_blank" rel="noopener noreferrer" href="https://www.tabroom.com/index/paradigm.mhtml">Open on Tabroom ↗</a></div></details></div>`;
+}
+function pblock(k,name){
+  const j=J[k]||{};
+  return `<div class="par"><div class="lb" style="margin-top:0">Paradigm</div>
+  ${j.paradigm?`<div class="cm box">${esc(j.paradigm)}</div>`:`<p class="hint" style="margin-top:0">No paradigm saved yet.</p>`}
+  <div class="acts"><a class="btn sm ghost" href="${esc(tabUrl(name))}" target="_blank" rel="noopener noreferrer">Open on Tabroom ↗</a><button class="btn sm ghost" data-pf="${esc(k)}">Auto-fetch</button><span class="hint" style="margin:0"></span></div>
+  <details><summary>${j.paradigm?"Edit":"Paste"} paradigm by hand</summary><textarea data-p="${esc(k)}" placeholder="Copy the paradigm text from Tabroom and paste it here" style="margin-top:8px;min-height:100px">${esc(j.paradigm||"")}</textarea><button class="btn sm" data-ps="${esc(k)}" style="margin-top:10px">Save and auto-sort</button></details></div>`;
+}
+function bindPar(){
+  const lk=$("#lk");if(lk)lk.oninput=()=>{$("#lka").href=tabUrl(lk.value)};
+  $("#view").querySelectorAll("[data-pf]").forEach(b=>b.onclick=async()=>{
+    const k=b.dataset.pf,st=b.nextElementSibling;
+    const name=(B.find(x=>(jk(x.judge)||"unknown")===k)||{}).judge||k;
+    st.textContent="Fetching…";
+    st.textContent=await fetchPar(k,name);
+  });
+  const ps=$("#pxs");if(ps)ps.onclick=()=>{try{localStorage.setItem("sd_proxy",$("#pxu").value.trim())}catch(e){}render()};
+  const pa=$("#pfall");if(pa)pa.onclick=async()=>{
+    const m={};B.forEach(x=>{const k=jk(x.judge);if(k&&!m[k])m[k]=x.judge});
+    const ks=Object.keys(m).filter(k=>!(J[k]&&J[k].paradigm));let n=0,bad=0;
+    if(!ks.length){toast("Every judge already has a paradigm saved.");return}
+    for(const k of ks){pa.textContent="Fetching "+(++n)+" of "+ks.length+"…";const r=await fetchPar(k,m[k]);if(!/^Saved/.test(r))bad++}
+    toast(bad?"Done. "+bad+" judge"+(bad>1?"s":"")+" not found, use the link and paste.":"All paradigms saved.");
+  };
+  $("#view").querySelectorAll("[data-ps]").forEach(b=>b.onclick=async()=>{
+    const k=b.dataset.ps,txt=document.querySelector('textarea[data-p="'+CSS.escape(k)+'"]').value;
+    const name=(B.find(x=>(jk(x.judge)||"unknown")===k)||{}).judge||k;
+    const type=classifyPar(txt);
+    await saveJ({kind:"judge",key:k,name,paradigm:txt.slice(0,6000),jtype:type!=="Unknown"?type:((J[k]&&J[k].jtype)||"")});
+    if(type!=="Unknown")for(const x of B.filter(x=>(jk(x.judge)||"unknown")===k))await save({...x,jtype:type});
+  });
+}
+
+/* whole-page SpeechWire import */
+const hash=s=>{let x=5381;for(const c of s)x=(x*33^c.charCodeAt(0))>>>0;return x.toString(36)};
+const rd=r=>(/^\d+$/.test(r)?"Round ":"")+r;
+function rshort(r){r=String(r||"");if(/^\d+$/.test(r))return "R"+r;if(/triple/i.test(r))return "T-Oct";if(/double/i.test(r))return "D-Oct";if(/octa/i.test(r))return "Octas";if(/quarter/i.test(r))return "Quarters";if(/semi/i.test(r))return "Semis";if(/final/i.test(r))return "Finals";return r.slice(0,7)||"–"}
+const normSide=s=>/^(aff|pro)/i.test(s)?"Aff/Pro":/^(neg|con)/i.test(s)?"Neg/Con":"";
+function guess(txt){const n=(txt.match(/\b(drop(ped|s)?|1ac|1nc|1ar|2nr|2ar|framework|contention|cards?|crit|pre-?up|cross-?apply|flow|clash|turn|warrant)\b/gi)||[]).length;return n>=6?"Tech":n>=2?"Flow":"Lay"}
+function parseAll(t){
+  t=t.replace(/\r/g,"");
+  const tm=t.match(/Tournament:\s*\n?\s*([^\n]+)/);const tour=tm?tm[1].trim():"";
+  const H=/^(.+?) +(?:Round +(\S+)|(\S+) +round) +Section +(\S+) +- +Judge +(\S+) +(.+?) +\(([^)]*)\) *$/gm;
+  const hs=[];let m;while((m=H.exec(t)))hs.push({i:m.index,end:m.index+m[0].length,m});
+  const ei=t.search(/^Online tournament home/m);
+  const cnt={};
+  const blocks=hs.map((h,k)=>{
+    const stop=k+1<hs.length?hs[k+1].i:(ei>h.end?ei:t.length);
+    const b=t.slice(h.end,stop);
+    const mu=b.match(/^(\S+) (.+?) \(([^)]*)\) vs\. (\S+) (.+?) \(([^)]*)\) *$/m);
+    if(mu){cnt[mu[1]]=(cnt[mu[1]]||0)+1;cnt[mu[4]]=(cnt[mu[4]]||0)+1}
+    return{h:h.m,b,mu};
+  });
+  let me=(t.match(/eballots for:\s*\n\s*(\S+)/i)||[])[1];
+  if(!me||!cnt[me])me=Object.keys(cnt).sort((a,b)=>cnt[b]-cnt[a])[0];
+  const SP=/^(\S+) [^\n(]+\(([^)]*)\)[ \t]*\n\s*[^\n]*?:[ \t]+([\d.]+) pts[ \t]*\n([\s\S]*?)(?=^\S+ [^\n(]+\([^)]*\)[ \t]*\n\s*[^\n]*?:[ \t]+[\d.]+ pts|^Reason for decision|(?![\s\S]))/gm;
+  const list=[];
+  blocks.forEach(({h,b,mu})=>{
+    if(!mu||!me)return;
+    const mine=mu[1]===me?{side:mu[3],oc:mu[4],on:mu[5]}:mu[4]===me?{side:mu[6],oc:mu[1],on:mu[2]}:null;
+    if(!mine)return;
+    const win=(b.match(/Winning the debate:\s*(\S+)/)||[])[1];
+    const S=[...b.matchAll(SP)];
+    const mi=S.find(s=>s[1]===me),op=S.find(s=>s[1]===mine.oc);
+    const rfd=((b.match(/Reason for decision\s*([\s\S]*)$/)||[])[1]||"").trim();
+    const round=h[2]||h[3];
+    list.push({id:"b"+hash([tour,h[1],round,h[4],h[5]].join("|")),ts:Date.now()+list.length,tournament:tour,date:"",event:h[1].trim(),round,side:normSide(mine.side),judge:h[6].trim(),judgeOrg:h[7].trim(),result:win?(win===me?"Win":"Loss"):"",rank:"",points:mi?mi[3]:"",opp:mine.on,oppPts:op?op[3]:"",comments:mi?mi[4].replace(/^\s*Comments:\s*/i,"").trim():"",rfd});
+  });
+  const txt={};list.forEach(b=>{const k=jk(b.judge);txt[k]=(txt[k]||"")+" "+b.comments+" "+b.rfd});
+  const types={};Object.keys(txt).forEach(k=>{const n=B.find(x=>jk(x.judge)===k);types[k]=(J[k]&&J[k].jtype)||judgeType(n?n.judge:"")||guess(txt[k])});
+  return{me,tour,list,types};
+}
+
+
+/* ---------- RFD decoder: themes ---------- */
+const TH=[
+ {k:"pace",n:"Pace",re:/\b(too fast|fast|slow(?:er| down)?|speed|pace|pacing|rapid(?:-fire)?|rushed|spread(?:ing)?|quick(?:ly)?)\b/gi},
+ {k:"evid",n:"Evidence",re:/\b(evidence|cards?|sources?|stud(?:y|ies)|statistics?|stats|data|examples?|numbers|research(?:ed)?|cite[sd]?|quantitative)\b/gi},
+ {k:"deliv",n:"Delivery",re:/\b(eye contact|body language|tone|volume|gestures?|posture|fidget\w*|voice|confidence|confident|poise|energy|engaging|presence)\b/gi},
+ {k:"clar",n:"Clarity",re:/\b(clear(?:ly)?|unclear|understand|jumbled|mishaps?|stutter\w*|articulat\w+|enunciat\w+|hard to follow|confusing|concise)\b/gi},
+ {k:"strat",n:"Strategy",re:/\b(framework|value|criterion|contentions?|impacts?|weigh(?:ing)?|dropped?|concede[sd]?|burden|clash|strategy|prioriti[sz]e|crit)\b/gi},
+ {k:"cx",n:"Cross-ex",re:/\b(cross-?ex(?:amination)?|cx|cross-?fire|crossfire|questions?|cut(?:ting)? (?:off|him|her|them)|interrupt\w*)\b/gi},
+ {k:"reb",n:"Rebuttal",re:/\b(rebuttals?|rebut\w*|refut\w+|respon(?:se|d|ded)s?|1ar|2ar|1nc|2nr|counter\w*)\b/gi},
+ {k:"struct",n:"Structure",re:/\b(structure|organi[sz]\w+|roadmap|signpost\w*|transitions?|intro(?:duction)?|hook|conclusion|ending|opening)\b/gi}
+];
+const FIX=/\b(but|however|should|need(?:s|ed)?|watch|slow down|lack(?:ed|s|ing)?|did not|didn'?t|not enough|too\b|could|would have|improve\w*|work on|struggl\w+|hard to|difficult|unable|diluted|missed|surface-level|jumbled|mishaps?|cut off|forgot|shallow)/i;
+const PRAISE=/\b(good|great|strong|clear(?:ly)?|excellent|well|love[sd]?|solid|nice|impressive|awesome|amazing|helpful|compelling|effective|enjoyed|really|stood out|best|smooth|sold)\b/i;
+function toneOf(s){if(FIX.test(s))return "f";if(PRAISE.test(s))return "p";return "n"}
+function sentences(text){const out=[];String(text||"").split(/\n+/).forEach(l=>{l=l.trim();if(!l)return;(l.match(/[^.!?]+[.!?]*\s*/g)||[l]).forEach(s=>{s=s.trim().replace(/^[-•*]\s*/,"");if(s.length>2)out.push(s)})});return out}
+function marks(s){
+  const R=[];
+  TH.forEach(t=>{for(const m of s.matchAll(t.re))R.push({a:m.index,b:m.index+m[0].length,k:t.k})});
+  R.sort((x,y)=>x.a-y.a||y.b-x.b);
+  const keep=[];let end=-1;R.forEach(r=>{if(r.a>=end){keep.push(r);end=r.b}});return keep;
+}
+function themesIn(s){return [...new Set(marks(s).map(r=>r.k))]}
+function hl(s,off){
+  let o="",i=0;marks(s).forEach(r=>{o+=esc(s.slice(i,r.a))+`<mark class="th-${r.k}${off&&off.has(r.k)?" dim":""}">${esc(s.slice(r.a,r.b))}</mark>`;i=r.b});
+  return o+esc(s.slice(i));
+}
+function analyzeAll(){
+  const M={};TH.forEach(t=>M[t.k]={k:t.k,n:t.n,p:0,f:0,n0:0,v:0,lines:[]});
+  B.forEach(b=>sentences(b.comments).forEach(s=>{
+    const ks=themesIn(s);if(!ks.length)return;const tn=toneOf(s);
+    ks.forEach(k=>{const m=M[k];m.v++;tn==="p"?m.p++:tn==="f"?m.f++:m.n0++;m.lines.push({s,tn,b})});
+  }));
+  return TH.map(t=>M[t.k]);
+}
+function radar(A){
+  const S=360,cx=S/2,cy=S/2,R=108,N=A.length,mx=Math.max(1,...A.map(a=>a.v));
+  const pt=(i,r)=>{const a=-Math.PI/2+i*2*Math.PI/N;return[cx+Math.cos(a)*r,cy+Math.sin(a)*r]};
+  const ring=f=>A.map((_,i)=>pt(i,R*f).map(n=>n.toFixed(1)).join(",")).join(" ");
+  const poly=A.map((a,i)=>pt(i,R*Math.max(.07,a.v/mx)).map(n=>n.toFixed(1)).join(",")).join(" ");
+  const lab=A.map((a,i)=>{const[x,y]=pt(i,R+20),c=Math.cos(-Math.PI/2+i*2*Math.PI/N);return `<text x="${x.toFixed(1)}" y="${(y+3).toFixed(1)}" text-anchor="${c>.3?"start":c<-.3?"end":"middle"}">${esc(a.n)}</text>`}).join("");
+  const dots=A.map((a,i)=>{const[x,y]=pt(i,R*Math.max(.07,a.v/mx));return `<circle class="pt th-${a.k}" data-rk="${a.k}" tabindex="0" cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="5" fill="var(--c)" stroke="var(--bg)" stroke-width="2"/>`}).join("");
+  return `<svg class="rad" viewBox="0 0 ${S} ${S}" role="img" aria-label="Radar chart of comment themes"><defs><linearGradient id="rg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" style="stop-color:var(--ac)"/><stop offset="1" style="stop-color:var(--ac2)"/></linearGradient></defs>
+  ${[.33,.66,1].map(f=>`<polygon points="${ring(f)}" fill="none" stroke="var(--line2)" stroke-width="1"/>`).join("")}
+  ${A.map((_,i)=>{const[x,y]=pt(i,R);return `<line x1="${cx}" y1="${cy}" x2="${x.toFixed(1)}" y2="${y.toFixed(1)}" stroke="var(--line)"/>`}).join("")}
+  <polygon points="${poly}" fill="url(#rg)" fill-opacity=".28" stroke="url(#rg)" stroke-width="2" stroke-linejoin="round"/>${dots}${lab}</svg>`;
+}
+function bindRadar(A){
+  const o=$("#rdo");if(!o)return;
+  const show=k=>{const a=A.find(x=>x.k===k);if(!a)return;o.innerHTML=`<b>${esc(a.n)}</b> · ${a.v} mention${a.v===1?"":"s"}<br><span style="color:var(--mu)">${a.p} praise · ${a.f} to fix · ${a.n0} neutral</span>`};
+  $("#view").querySelectorAll(".rad .pt").forEach(c=>{c.onpointerenter=()=>show(c.dataset.rk);c.onfocus=()=>show(c.dataset.rk);c.onclick=()=>show(c.dataset.rk)});
+}
+
+/* ---------- motion ---------- */
+let fxRaf=0,rotT=0;
+function fx(){
+  cancelAnimationFrame(fxRaf);const c=$("#fx");if(!c)return;
+  const ctx=c.getContext("2d"),cs=getComputedStyle(document.documentElement),ca=cs.getPropertyValue("--ac").trim()||"#35d8ff",cb=cs.getPropertyValue("--ac2").trim()||"#8f7bff";
+  let w=0,h=0,P=[],mx=-999,my=-999;const dpr=Math.min(window.devicePixelRatio||1,2),rm=RM();
+  const size=()=>{const r=c.getBoundingClientRect();w=r.width;h=r.height;if(!w||!h)return;c.width=w*dpr;c.height=h*dpr;ctx.setTransform(dpr,0,0,dpr,0,0);
+    const n=Math.max(28,Math.min(80,Math.round(w*h/11000)));P=Array.from({length:n},()=>({x:Math.random()*w,y:Math.random()*h,vx:(Math.random()-.5)*.4,vy:(Math.random()-.5)*.4,r:Math.random()*1.5+.7,k:Math.random()<.5}))};
+  size();c._size=size;
+  const host=c.parentElement;
+  host.onpointermove=e=>{const r=c.getBoundingClientRect();mx=e.clientX-r.left;my=e.clientY-r.top};
+  host.onpointerleave=()=>{mx=my=-999};
+  const L=130;
+  const step=()=>{
+    if(!c.isConnected)return;
+    ctx.clearRect(0,0,w,h);
+    for(let i=0;i<P.length;i++){const p=P[i];
+      if(!rm){p.x+=p.vx;p.y+=p.vy;if(p.x<0||p.x>w)p.vx*=-1;if(p.y<0||p.y>h)p.vy*=-1}
+      for(let j=i+1;j<P.length;j++){const q=P[j],d=Math.hypot(p.x-q.x,p.y-q.y);if(d<L){ctx.globalAlpha=(1-d/L)*.35;ctx.strokeStyle=p.k?ca:cb;ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(p.x,p.y);ctx.lineTo(q.x,q.y);ctx.stroke()}}
+      const dm=Math.hypot(p.x-mx,p.y-my);if(dm<170){ctx.globalAlpha=(1-dm/170)*.8;ctx.strokeStyle=ca;ctx.lineWidth=1.2;ctx.beginPath();ctx.moveTo(p.x,p.y);ctx.lineTo(mx,my);ctx.stroke();if(!rm){p.x+=(mx-p.x)*.006;p.y+=(my-p.y)*.006}}
+      ctx.globalAlpha=.9;ctx.fillStyle=p.k?ca:cb;ctx.beginPath();ctx.arc(p.x,p.y,p.r,0,6.283);ctx.fill();
+    }
+    ctx.globalAlpha=1;
+    if(!rm)fxRaf=requestAnimationFrame(step);
+  };
+  step();
+}
+window.addEventListener("resize",()=>{const c=$("#fx");if(c&&c._size)c._size()});
+function rot(){
+  clearInterval(rotT);const el=$("#rot");if(!el||RM())return;
+  const W=["RFD","ballot","judge","comment","round"];let i=0;
+  rotT=setInterval(()=>{const e=$("#rot");if(!e){clearInterval(rotT);return}e.classList.add("out");setTimeout(()=>{i=(i+1)%W.length;e.textContent=W[i];e.classList.remove("out")},260)},2300);
+}
+function countUp(){
+  document.querySelectorAll("[data-n]").forEach(el=>{
+    const to=parseFloat(el.dataset.n),d=+el.dataset.d||0,suf=el.dataset.s||"";
+    if(RM()||isNaN(to)){el.textContent=(isNaN(to)?el.dataset.n:to.toFixed(d))+suf;return}
+    const t0=performance.now();const f=t=>{const k=Math.min(1,(t-t0)/900),e=1-Math.pow(1-k,3);el.textContent=(to*e).toFixed(d)+suf;if(k<1&&el.isConnected)requestAnimationFrame(f)};requestAnimationFrame(f);
+  });
+}
+function bindFx(){
+  const hero=$(".herow"),tilt=$("#tilt");
+  if(hero&&tilt&&!RM()){
+    hero.addEventListener("pointermove",e=>{const r=tilt.getBoundingClientRect(),x=(e.clientX-(r.left+r.width/2))/r.width,y=(e.clientY-(r.top+r.height/2))/r.height;tilt.style.setProperty("--ry",(x*9).toFixed(1)+"deg");tilt.style.setProperty("--rx",(-y*8).toFixed(1)+"deg")});
+    hero.addEventListener("pointerleave",()=>{tilt.style.setProperty("--rx","0deg");tilt.style.setProperty("--ry","0deg")});
+  }
+  document.querySelectorAll(".mag").forEach(b=>{if(RM())return;
+    b.addEventListener("pointermove",e=>{const r=b.getBoundingClientRect();b.style.transform=`translate(${((e.clientX-r.left)/r.width-.5)*8}px,${((e.clientY-r.top)/r.height-.5)*6}px)`});
+    b.addEventListener("pointerleave",()=>{b.style.transform=""});
+  });
+}
+document.addEventListener("pointermove",e=>{const s=e.target.closest&&e.target.closest(".sp");if(s){const r=s.getBoundingClientRect();s.style.setProperty("--mx",(e.clientX-r.left)+"px");s.style.setProperty("--my",(e.clientY-r.top)+"px")}});
+
+/* ---------- views ---------- */
+const svg=p=>`<svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${p}</svg>`;
+const IC={
+  home:svg('<path d="M4 11l8-7 8 7v9a1 1 0 0 1-1 1h-4v-6H9v6H5a1 1 0 0 1-1-1z"/>'),
+  imp:svg('<path d="M12 3v12m0 0-4-4m4 4 4-4"/><path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/>'),
+  log:svg('<path d="M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01"/>'),
+  judges:svg('<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/>'),
+  stats:svg('<path d="M5 20V11M12 20V4M19 20v-6"/>')
+};
+function go(t){tab=t;render();window.scrollTo(0,0);try{if(location.hash!=="#"+t)location.hash=t}catch(e){}}
+window.addEventListener("hashchange",()=>{const h=location.hash.slice(1);if(ROUTES.includes(h)&&h!==tab){tab=h;render()}});
+{const h=location.hash.slice(1);if(ROUTES.includes(h))tab=h}
+const gated=()=>mode!=="db";
+function render(){
+  if(mode==="load")return;
+  const L={home:"Home",imp:"Import",log:"Ballots",judges:"Judges",stats:"Insights"};
+  $("#nav").innerHTML='<div class="seg">'+TABS.map(k=>`<button class="${tab===k?"on":""}" data-t="${k}" ${tab===k?'aria-current="page"':""}>${IC[k]}<span>${L[k]}</span>${k==="log"&&B.length?`<span class="n">${B.length}</span>`:""}</button>`).join("")+"</div>";
+  $("#nav").querySelectorAll("button").forEach(b=>b.onclick=()=>go(b.dataset.t));
+  $("#view").dataset.t=tab;
+  drawAcct();
+  if(RECOVERY)tab="auth";
+  if(gated()&&["start","checkout"].includes(tab))tab="auth";
+  if(["imp","add","log","judges","stats"].includes(tab)&&(gated()||!P)){vGate();return}
+  if(tab==="auth"&&!gated()&&!RECOVERY){tab="start"}
+  ({home:vHome,imp:vImp,add:vAdd,start:vStart,plans:vPlans,checkout:vCheckout,log:vLog,judges:vJudges,stats:vStats,auth:vAuth})[tab]();
+}
+function opts(a,sel){return a.map(x=>`<option${x===sel?" selected":""}>${esc(x)}</option>`).join("")}
+function head(eb,h,p){return `<p class="eyebrow">${eb}</p><h2>${h}</h2><p class="lead">${p}</p>`}
+
+/* home */
+const SAMPLES=[
+ "Strong opening and a clear framework. Your evidence on the second contention was the best part of the round, and the numbers were easy to follow.\nBut you spoke too fast in the rebuttal, so some of the impacts got lost. Slow down and weigh your impacts.\nGood eye contact. Watch the fidgeting during cross-ex.",
+ "Great hook and a confident tone. The structure was easy to follow and the roadmap helped.\nYou dropped the opponent's second argument and never responded to it in the 2NR.\nMore evidence would have helped on your last point. Cross-ex questions were sharp.",
+ "I loved your energy and body language. Your delivery was smooth and engaging.\nThe case was hard to follow in places because of word mishaps. Be more concise.\nYour framework clash with the negative was strong, but weigh it earlier."
+];
+const dec={text:SAMPLES[0],off:new Set(),i:0};
+function drawDec(){
+  const S=sentences(dec.text),cnt={};TH.forEach(t=>cnt[t.k]=0);let p=0,f=0,n=0;
+  const rows=S.map(s=>{const tn=toneOf(s);tn==="p"?p++:tn==="f"?f++:n++;themesIn(s).forEach(k=>cnt[k]++);return `<div class="dline"><i class="tdot ${tn}" title="${tn==="p"?"Praise":tn==="f"?"Something to fix":"Neutral"}"></i><div>${hl(s,dec.off)}</div></div>`});
+  $("#dout").innerHTML=`<div class="legend">${TH.map(t=>`<button class="chip th-${t.k}${dec.off.has(t.k)?" off":""}" data-th="${t.k}" aria-pressed="${!dec.off.has(t.k)}">${t.n} <em>${cnt[t.k]}</em></button>`).join("")}</div>
+  <div class="tone"><div class="p"><b>${p}</b><span>Praise</span></div><div class="f"><b>${f}</b><span>To fix</span></div><div><b>${n}</b><span>Neutral</span></div></div>
+  ${rows.length?rows.join(""):`<p class="hint">Paste some judge comments on the left and they are decoded here.</p>`}`;
+  $("#dout").querySelectorAll("[data-th]").forEach(b=>b.onclick=()=>{const k=b.dataset.th;dec.off.has(k)?dec.off.delete(k):dec.off.add(k);drawDec()});
+}
+function vHome(){
+  const all=rec(B),A=analyzeAll(),has=B.length>0;
+  const types=JT.slice(0,5);
+  const mq=[...TH.map(t=>`<span class="chip ty th-${t.k}">${t.n}</span>`),...types.map(t=>`<span class="chip ty ${tc(t)}">${t} judge</span>`)];
+  const demo="Clear framework and strong evidence. Slow down in the rebuttal, the pace made your impacts hard to follow.";
+  const dm=[["pace",3],["evid",5],["clar",2]];
+  $("#view").innerHTML=`<div class="herow"><canvas id="fx" aria-hidden="true"></canvas><div class="hero">
+  <div><p class="eyebrow">Speech and debate ballot intelligence</p>
+  <h1>Decode every<br><span class="rotw" id="rot">RFD</span>.</h1>
+  <p class="sub">Paste your SpeechWire page once. RFDIQ sorts every round, learns your judges, and shows the patterns hiding in your comments.</p>
+  <div class="acts">${P?`<button class="btn mag" id="h-imp">Import a tournament</button>`:`<button class="btn mag" id="h-gs">Get started free</button>`}<button class="btn ghost mag" id="h-dec">Try the decoder</button></div>
+  <div class="live">${P?`<span class="chip">Welcome back, <b>${esc(P.name.split(" ")[0])}</b></span>`:""}${has?`<span class="chip">Record <b class="cu" data-n="${all.w}">${all.w}</b>–<b class="cu" data-n="${all.l}">${all.l}</b></span><span class="chip">Win rate <b>${pct(all)}</b></span><span class="chip"><b class="cu" data-n="${B.length}">${B.length}</b> ballots</span>`:`<span class="chip">Free to use</span><span class="chip">Private to your account</span><span class="chip">Works with SpeechWire</span>`}</div></div>
+  <div class="hcw"><span class="chip ty th-pace fl a">Pace ↑</span><span class="chip ty th-evid fl b">Evidence ✓</span><span class="chip ty th-clar fl c">Clarity</span>
+  <div class="hc" id="tilt"><div class="hc-top"><span class="chip">Sample ballot</span><span class="chip ty t-Tech">Tech judge</span></div>
+  <div class="hc-j"><div><b>Judge A. Rivera</b><small>Lincoln Douglas · Round 3 · Neg</small></div><div class="sc"><span class="cu" data-n="29" data-d="0">29</span><small>Speaker pts</small></div></div>
+  <div class="hc-body"><div class="dline"><i class="tdot p"></i><div>${hl(demo.split(". ")[0]+".")}</div></div><div class="dline"><i class="tdot f"></i><div>${hl(demo.split(". ")[1])}</div></div></div>
+  <div class="hc-mini">${dm.map(([k,v])=>`<div class="mrow th-${k}"><span>${TH.find(t=>t.k===k).n}</span><div class="track"><i style="width:${v*18}%"></i></div><b>${v}</b></div>`).join("")}</div></div></div>
+  </div></div>
+  <div class="mq" aria-hidden="true"><div>${mq.join("")}${mq.join("")}</div></div>
+
+  <section class="sec" id="decoder"><p class="eyebrow">Try it now</p><h2>The RFD Decoder</h2><p class="lead">Paste any judge comments. RFDIQ highlights what the judge talked about and marks each line as praise or something to fix.</p>
+  <div class="pn dec"><div class="dec-grid"><div><label for="dtx" class="lb" style="margin-top:0">Judge comments</label><textarea id="dtx" spellcheck="false">${esc(dec.text)}</textarea>
+  <div class="acts" style="margin-top:12px"><button class="btn sm ghost" id="d-next">Load another sample</button>${has?`<button class="btn sm ghost" id="d-last">Use my latest ballot</button>`:""}<button class="btn sm ghost" id="d-clr">Clear</button></div></div><div id="dout"></div></div></div></section>
+
+  <section class="sec"><p class="eyebrow">Your patterns</p><h2>What judges keep telling you</h2>
+  ${has?`<p class="lead">Built from the comments on your ${B.length} ballots. Tap a point on the chart to see the split.</p><div class="pn"><div class="radwrap"><div>${radar(A)}</div><div><div class="rdo" id="rdo"><b>Tap a point</b><br><span style="color:var(--mu)">Each point is a theme. Further out means judges mention it more.</span></div>
+  <div class="top3">${A.filter(a=>a.f>0).sort((a,b)=>b.f-a.f).slice(0,3).map(a=>`<div class="pvr th-${a.k}"><span class="chip ty">${esc(a.n)}</span><div class="m"><b>${a.f} thing${a.f===1?"":"s"} to fix</b><small>${a.p} praise · ${a.v} mention${a.v===1?"":"s"}</small></div></div>`).join("")||`<p class="hint">No fix-it comments found yet.</p>`}</div>
+  <div class="acts" style="margin-top:14px"><button class="btn sm ghost" id="h-st">Open all insights</button></div></div></div></div>`:
+  `<p class="lead">Import a tournament and RFDIQ charts the themes in your comments here: pace, evidence, delivery and more.</p><div class="pn empty"><b>No ballots yet</b>Your radar chart appears as soon as you import your first tournament.<br><button class="btn" id="h-imp2">Import a tournament</button></div>`}</section>
+
+  <section class="sec"><p class="eyebrow">How it works</p><h2>Three steps. About a minute.</h2><div class="how" style="margin-top:18px">
+  <div class="sp"><span class="no">01</span><h3>Copy your eBallots page</h3><p>Open your tournament on SpeechWire, select everything on the page and copy it.</p></div>
+  <div class="sp"><span class="no">02</span><h3>Paste it into RFDIQ</h3><p>Rounds, judges, sides, results, points and every comment are picked up automatically.</p></div>
+  <div class="sp"><span class="no">03</span><h3>See what to fix</h3><p>Judge types, paradigms and comment themes show you how to adjust before your next round.</p></div></div></section>
+  ${(DEB!==null&&DEB>=(CONF.SHOW_COUNT_AT||25))?`<section class="sec"><div class="pn proof"><p class="eyebrow">Who uses RFDIQ</p><div class="big"><span class="cu" data-n="${DEB}">${DEB}</span></div><h2>debaters keep their ballots here</h2><p>Competitors across events use RFDIQ to read their judges and fix what comes up again and again.</p></div></section>`:""}
+  <section class="sec" id="pricing"><p class="eyebrow">Pricing</p><h2>Start free. Upgrade when you outgrow it.</h2><p class="lead">Every account starts on the Free plan. No card needed.</p>${plansHtml()}</section>
+  <section class="sec"><div class="pn" style="text-align:center;padding:clamp(24px,5vw,48px)"><p class="eyebrow">${P?"You are set up":"Get started"}</p><h2 style="font:700 clamp(26px,4vw,38px)/1.05 var(--fd);letter-spacing:-.03em;margin:0 0 10px">${P?"Ready for your next tournament?":"Create your RFDIQ account"}</h2><p class="lead" style="margin:0 auto 18px">${P?"Import your latest eBallots and the patterns update right away.":"It takes under a minute. Tell RFDIQ who you are, then paste your first tournament."}</p><button class="btn mag" id="h-gs2">${P?"Import a tournament":"Get started free"}</button></div></section>
+  <footer class="ft"><span><b style="color:var(--tx)">RFDIQ</b>, built for speech and debate</span><span>Your ballots stay private to your account.</span></footer>`;
+  drawDec();
+  const ta=$("#dtx");ta.oninput=()=>{dec.text=ta.value;drawDec()};
+  $("#d-next").onclick=()=>{dec.i=(dec.i+1)%SAMPLES.length;dec.text=SAMPLES[dec.i];ta.value=dec.text;drawDec()};
+  $("#d-clr").onclick=()=>{dec.text="";ta.value="";drawDec()};
+  const dl=$("#d-last");if(dl)dl.onclick=()=>{const b=B.slice().sort((a,b)=>b.ts-a.ts)[0];dec.text=b.comments||"";ta.value=dec.text;drawDec()};
+  const hi=$("#h-imp");if(hi)hi.onclick=()=>go("imp");
+  const hg=$("#h-gs");if(hg)hg.onclick=()=>go("start");
+  $("#h-gs2").onclick=()=>go(P?"imp":"start");
+  $("#h-dec").onclick=()=>$("#decoder").scrollIntoView({behavior:RM()?"auto":"smooth"});
+  const h2=$("#h-imp2");if(h2)h2.onclick=()=>go("imp");
+  const hs=$("#h-st");if(hs)hs.onclick=()=>go("stats");
+  if(has)bindRadar(A);
+  bindPlans();fx();rot();countUp();bindFx();
+}
+
+/* ---------- plans, usage and paywall ---------- */
+const plan=()=>P&&P.plan==="pro"?"pro":"free";
+const room=()=>plan()==="pro"?Infinity:Math.max(0,CFG.freeBallots-B.length);
+let bill="mo";
+const money=n=>"$"+(Math.round(n*100)/100).toFixed(Number.isInteger(Math.round(n*100)/100)?0:2);
+function planPrice(k){const m=k==="pro"?CFG.proPrice:k==="team"?CFG.teamPrice:0;return bill==="yr"?(m*CFG.annualMonths)/12:m}
+function planTotal(k){const m=k==="pro"?CFG.proPrice:CFG.teamPrice;return bill==="yr"?m*CFG.annualMonths:m}
+function plansHtml(){
+  const cur=plan();
+  const li=a=>a.map(x=>`<li${x[1]?' class="soon"':""}>${esc(x[0])}</li>`).join("");
+  const free=[[`Up to ${CFG.freeBallots} ballots`],["RFD Decoder"],["Judge records and judge types"],["Tabroom paradigm links"],["Comment theme radar and counts"]];
+  const pro=[["Unlimited ballots"],["Everything in Free"],["Read the comments behind every theme"],["Auto-fetch paradigms for all your judges"],["New features as they ship"]];
+  const team=[["Everything in Pro"],["A dashboard for a whole squad",1],["Coach view of each student's ballots",1],["Shared judge notes",1]];
+  const btn=(k)=>k==="free"?(P?`<button class="btn ghost" disabled>${cur==="free"?"Your current plan":"Included"}</button>`:`<button class="btn ghost" data-plan="free">Get started free</button>`)
+    :k==="pro"?(cur==="pro"?`<button class="btn" disabled>Your current plan</button>`:`<button class="btn" data-plan="pro">Upgrade to Pro</button>`)
+    :`<button class="btn ghost" data-plan="team">${P&&P.notify?"You're on the waitlist":"Join the waitlist"}</button>`;
+  const sub=k=>k==="free"?"Free forever":bill==="yr"?`Billed ${money(planTotal(k))} a year`:"Billed monthly";
+  const pc=k=>`<div class="plan${k==="pro"?" pop":""}">${k==="pro"?'<span class="tag">Most popular</span>':k==="team"?'<span class="tag" style="background:var(--line2);color:var(--tx)">Coming soon</span>':""}<h3>${k==="free"?"Free":k==="pro"?"Pro":"Team"}</h3>
+    <div class="pr">${money(planPrice(k))}<small> / month</small></div><p class="sb">${sub(k)}</p><ul>${li(k==="free"?free:k==="pro"?pro:team)}</ul>${btn(k)}</div>`;
+  return `<div class="billtog" role="group" aria-label="Billing period"><button data-bill="mo" class="${bill==="mo"?"on":""}">Monthly</button><button data-bill="yr" class="${bill==="yr"?"on":""}">Yearly<em>2 months free</em></button></div>
+  <div class="plans">${pc("free")}${pc("pro")}${pc("team")}</div>`;
+}
+function bindPlans(){
+  $("#view").querySelectorAll("[data-bill]").forEach(b=>b.onclick=()=>{bill=b.dataset.bill;render()});
+  $("#view").querySelectorAll("[data-plan]").forEach(b=>b.onclick=async()=>{
+    const k=b.dataset.plan;
+    if(k==="free"){au.m="signup";go("start");return}
+    if(k==="pro"){if(plan()==="pro"){go("start");return}if(!P){st.plan="pro";au.m="signup";go("start")}else go("checkout");return}
+    if(!P){toast("Create a free account first, then join the waitlist.");au.m="signup";go("start");return}
+    if(P.notify){toast("You're already on the Team waitlist.");return}
+    if(await saveP({...P,notify:true})){toast("You're on the Team waitlist.");render()}
+  });
+}
+function nudge(){
+  if(plan()==="pro")return "";
+  const lim=CFG.freeBallots,u=B.length;if(u<Math.ceil(lim*CFG.nudgeAt))return "";
+  const full=u>=lim;
+  return `<div class="nudge"><div><b>${full?`You've used all ${lim} free ballots`:`${u} of ${lim} free ballots used`}</b><span>${full?"Your ballots are safe and stay viewable. Upgrade to keep importing.":"Upgrade to Pro for unlimited ballots."}</span><div class="track"><i style="width:${Math.min(100,100*u/lim)}%"></i></div></div><button class="btn sm" data-up>See plans</button></div>`;
+}
+function lockq(){return `<div class="lockq"><b>Read the comments behind each theme</b><p>See every line a judge wrote about your pace, evidence, delivery and more. Included with Pro.</p><button class="btn sm" data-up>See plans</button></div>`}
+function modal(html){const m=$("#modal");m.innerHTML=`<div class="mbox" role="dialog" aria-modal="true">${html}</div>`;m.hidden=false;const f=m.querySelector("button");if(f)f.focus()}
+function closeModal(){$("#modal").hidden=true;$("#modal").innerHTML=""}
+document.addEventListener("keydown",e=>{if(e.key==="Escape")closeModal()});
+document.addEventListener("click",e=>{
+  if(e.target.id==="modal")closeModal();
+  if(e.target.closest&&e.target.closest("[data-up]")){closeModal();go("plans")}
+});
+function paywall(o){
+  const r=room();
+  modal(`<h3>You've reached the free limit</h3><p>Free accounts hold up to ${CFG.freeBallots} ballots and you have ${B.length}. ${o.need>r&&r>0?`This import has ${o.need} new ballots and there is room for ${r}.`:""}</p><p>Your existing ballots stay safe and viewable. Pro removes the limit.</p>
+  <div class="acts"><button class="btn" id="pw-up">Upgrade to Pro</button>${r>0&&o.partial?`<button class="btn ghost" id="pw-part">Import the first ${r} only</button>`:""}<button class="btn ghost" id="pw-no">Not now</button></div>`);
+  $("#pw-up").onclick=()=>{closeModal();P?go("checkout"):(st.plan="pro",go("start"))};
+  $("#pw-no").onclick=closeModal;
+  const pp=$("#pw-part");if(pp)pp.onclick=async()=>{closeModal();await o.partial()};
+}
+async function importList(l){
+  const fresh=l.filter(b=>!B.some(x=>x.id===b.id));
+  const run=async list=>{if(!(await saveMany(list)))return;toast(list.length+" ballot"+(list.length===1?"":"s")+" imported.");go("log")};
+  if(plan()==="free"&&fresh.length>room()){
+    paywall({need:fresh.length,partial:async()=>{const keep=new Set(fresh.slice(0,room()).map(b=>b.id));await run(l.filter(b=>B.some(x=>x.id===b.id)||keep.has(b.id)))}});
+    return false;
+  }
+  await run(l);return true;
+}
+function vPlans(){
+  $("#view").innerHTML=head("Plans","Simple pricing","Start free. Upgrade when you outgrow it. Prices are shown in USD.")+nudge()+plansHtml()+
+  `<div class="acct-note" style="margin-top:20px"><b>Secure payments by Stripe.</b> Cancel any time from your account. Your card details never touch RFDIQ.</div>`;
+  bindPlans();
+}
+function vCheckout(){
+  if(!P){st.plan="pro";go("start");return}
+  if(plan()==="pro"){go("start");return}
+  const total=planTotal("pro");
+  $("#view").innerHTML=head("Checkout","Upgrade to Pro","Review your order.")+`<div class="startg"><div class="pn"><div class="sum"><div><span>RFDIQ Pro</span><b>${money(CFG.proPrice)} / month</b></div><div><span>Billing</span><b>${bill==="yr"?"Yearly":"Monthly"}</b></div><div><span>Due today</span><b>${money(total)}</b></div></div>
+  <div class="billtog" style="margin:14px 0 0"><button data-bill="mo" class="${bill==="mo"?"on":""}">Monthly</button><button data-bill="yr" class="${bill==="yr"?"on":""}">Yearly<em>2 months free</em></button></div></div>
+  <div class="pn"><h2 style="font-size:18px">Secure checkout</h2><p class="lead" style="margin-bottom:12px">You will finish on Stripe's secure payment page. Cancel any time from your account.</p>
+  <div class="acts"><button class="btn" id="co-go">Continue to payment</button><button class="btn ghost" id="co-back">Back to plans</button></div></div></div>`;
+  bindPlans();
+  $("#co-back").onclick=()=>go("plans");
+  $("#co-go").onclick=async e=>{
+    const b=e.currentTarget;b.disabled=true;b.textContent="Opening Stripe…";
+    const {data,error}=await SB.functions.invoke("create-checkout",{body:{interval:bill==="yr"?"year":"month"}});
+    if(error||!data||!data.url){toast((data&&data.error)||"Could not start checkout. Try again.");b.disabled=false;b.textContent="Continue to payment";return}
+    location.href=data.url;
+  };
+}
+async function openPortal(){
+  const {data,error}=await SB.functions.invoke("billing-portal",{body:{}});
+  if(error||!data||!data.url){toast((data&&data.error)||"Could not open billing.");return}
+  location.href=data.url;
+}
+
+/* ---------- accounts and get started ---------- */
+const ROLES=["Competitor","Coach","Parent or guardian"];
+const GOALS=["Win more rounds","Raise speaker points","Understand my judges","Fix my pace","Strengthen my evidence","Prep for a big tournament"];
+let st={step:0,name:"",email:"",role:"Competitor",school:"",events:[],goals:[],plan:"free",edit:false};
+const blank=()=>({step:0,name:"",email:"",role:"Competitor",school:"",events:[],goals:[],plan:"free",edit:false});
+const initials=n=>String(n||"?").trim().split(/\s+/).slice(0,2).map(w=>w[0]).join("").toUpperCase()||"?";
+const okEmail=e=>/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(String(e||"").trim());
+async function saveP(p){
+  if(!USER)return false;
+  p={...p,kind:"profile"};
+  const row={id:USER.id,email:USER.email,name:p.name||"",role:p.role||"Competitor",school:p.school||"",events:p.events||[],goals:p.goals||[],notify:!!p.notify};
+  const {error}=await SB.from("profiles").upsert(row);
+  if(error){toast("Could not save. Try again.");return false}
+  P={...(P||{}),...p,email:USER.email};drawAcct();return true;
+}
+function drawAcct(){
+  const a=$("#acct");if(!a)return;
+  let h=`<button class="lnk" id="pr">Pricing</button>`;
+  if(mode==="db"&&P)h+=`<button class="av" id="av" aria-label="Your profile"><i>${esc(initials(P.name))}</i><span>${esc(String(P.name).split(" ")[0])}${plan()==="pro"?" · Pro":""}</span></button>`;
+  else if(mode==="db")h+=`<button class="btn sm" id="gs" style="margin:0">Finish setup</button>`;
+  else if(mode==="out")h+=`<button class="lnk" id="hd-login">Log in</button><button class="btn sm" id="gs" style="margin:0">Get started</button>`;
+  a.innerHTML=h;
+  $("#pr").onclick=()=>go("plans");
+  const lg=$("#hd-login");if(lg)lg.onclick=()=>{au.m="login";go("auth")};
+  const g=$("#av")||$("#gs");if(g)g.onclick=()=>{if(mode!=="db"){au.m="signup";go("auth")}else go("start")};
+}
+function chipsHtml(list,sel,att){return `<div class="chips wrap">${list.map(x=>`<button type="button" class="${sel.includes(x)?"on":""}" ${att}="${esc(x)}" aria-pressed="${sel.includes(x)}">${esc(x)}</button>`).join("")}</div>`}
+function acctNote(){
+  return `<div class="acct-note"><b>Private to you.</b> Your ballots, judges and profile are stored in your own account and can only be read by you, on any device you log in from.</div>`;
+}
+function usageCard(){
+  if(plan()==="pro")return `<div class="lb">Usage</div><p class="hint" style="margin:0">${B.length} ballots · unlimited on Pro</p>`;
+  return `<div class="lb">Usage</div><p class="hint" style="margin:0 0 6px">${B.length} of ${CFG.freeBallots} free ballots used</p><div class="track"><i style="width:${Math.min(100,100*B.length/CFG.freeBallots)}%"></i></div>`;
+}
+function vStart(){
+  if(gated()){vAuth();return}
+  if(USER)st.email=USER.email;
+  if(P&&!st.edit){
+    $("#view").innerHTML=`<div class="pn"><div class="prof"><div class="bigav">${esc(initials(P.name))}</div><div><p class="eyebrow" style="margin:0 0 4px">Your account</p><h2>${esc(P.name)}</h2><span class="chip ty t-Tech">${esc(P.role||"Competitor")}</span> <span class="chip ${plan()==="pro"?"W":""}">${plan()==="pro"?"Pro":"Free plan"}</span>${P.school?` <span class="chip">${esc(P.school)}</span>`:""}</div></div>
+    ${P.email?`<div class="lb">Email</div><p style="margin:0">${esc(P.email)}</p>`:""}
+    ${(P.events&&P.events.length)?`<div class="lb">Events</div><div class="words" style="margin-top:0">${P.events.map(e=>`<span class="chip">${esc(e)}</span>`).join("")}</div>`:""}
+    ${(P.goals&&P.goals.length)?`<div class="lb">Goals</div><div class="words" style="margin-top:0">${P.goals.map(e=>`<span class="chip ty t-Flow">${esc(e)}</span>`).join("")}</div>`:""}
+    <div class="tiles" style="margin:18px 0 0"><div class="tile"><div class="v">${B.length}</div><div class="k">Ballots</div></div><div class="tile"><div class="v">${new Set(B.map(b=>jk(b.judge)).filter(Boolean)).size}</div><div class="k">Judges</div></div></div>
+    ${usageCard()}
+    <div class="acts" style="margin-top:18px"><button class="btn" id="s-imp">${B.length?"Import another tournament":"Import your first tournament"}</button><button class="btn ghost" id="s-edit">Edit profile</button>${plan()==="pro"?(P.hasBilling?`<button class="btn ghost" id="s-bill">Manage billing</button>`:""):`<button class="btn ghost" id="s-up">Upgrade to Pro</button>`}<button class="btn ghost" id="s-out">Log out</button></div>
+    ${plan()==="pro"?"":`<details class="set adm"><summary>Have an admin code?</summary><div class="row" style="margin-top:10px"><input id="adm-in" type="password" autocomplete="off" spellcheck="false" placeholder="Enter your code" aria-label="Admin code"><button class="btn sm" id="adm-go" type="button">Apply</button></div><p class="hint">Unlocks full Pro access on this account.</p></details>`}${acctNote()}</div>`;
+    $("#s-imp").onclick=()=>go("imp");
+    $("#s-edit").onclick=()=>{st={...blank(),name:P.name||"",email:P.email||"",role:P.role||"Competitor",school:P.school||"",events:(P.events||[]).slice(),goals:(P.goals||[]).slice(),plan:plan(),edit:true};vStart()};
+    const bl=$("#s-bill");if(bl)bl.onclick=openPortal;
+    $("#s-out").onclick=logOut;
+    const ag=$("#adm-go");if(ag){const run=async()=>{
+      const code=$("#adm-in").value.trim();if(!code){toast("Enter your admin code.");return}
+      ag.disabled=true;
+      const {data,error}=await SB.rpc("redeem_admin_code",{code});
+      ag.disabled=false;
+      if(error){toast("Could not check the code. Try again.");return}
+      if(data==="ok"){try{await loadAll()}catch(e){}toast("Full Pro access unlocked.");render();return}
+      if(data==="locked"){toast("Too many wrong tries. Wait an hour and try again.");return}
+      toast("That code is not valid.");$("#adm-in").select();
+    };ag.onclick=run;$("#adm-in").onkeydown=e=>{if(e.key==="Enter")run()}}
+    const u=$("#s-up");if(u)u.onclick=()=>go("plans");
+    return;
+  }
+  const n=st.step,last=n===2;
+  const t=st.edit?"Edit your profile":"Create your account";
+  const body=n===0?`<label for="s-name" class="lb" style="margin-top:0">Your name</label><input id="s-name" autocomplete="name" placeholder="First and last name" value="${esc(st.name)}">
+    <label for="s-email" class="lb">Email</label><input id="s-email" type="email" autocomplete="email" inputmode="email" readonly value="${esc(st.email)}">
+    <div class="lb">I am a</div>${chipsHtml(ROLES,[st.role],"data-role")}`
+  :n===1?`<div class="lb" style="margin-top:0">Events you compete or coach in</div>${chipsHtml(EV,st.events,"data-ev")}
+    <label for="s-school" class="lb">School or team (optional)</label><input id="s-school" autocomplete="organization" placeholder="e.g. Lincoln High School" value="${esc(st.school)}">
+    <div class="lb">What do you want out of RFDIQ?</div>${chipsHtml(GOALS,st.goals,"data-goal")}`
+  :`<div class="lb" style="margin-top:0">Choose your plan</div><div class="pick"><button type="button" class="pickc${st.plan==="free"?" on":""}" data-pick="free"><b>Free</b><span>Up to ${CFG.freeBallots} ballots, the RFD Decoder and judge records.</span></button><button type="button" class="pickc${st.plan==="pro"?" on":""}" data-pick="pro"><b>Pro · ${money(CFG.proPrice)}/mo</b><span>Unlimited ballots and every theme's comments.</span></button></div><p class="hint">You can switch plans any time. Start free and upgrade later if you want.</p>`;
+  $("#view").innerHTML=`<div class="startg"><div><p class="eyebrow">Get started</p><h2>${t}</h2><p class="lead">Three quick steps, then paste your first SpeechWire page.</p>
+    <ul class="perks"><li><i>1</i><div><b>A private ballot history</b>Every round, judge, result and comment in one place.</div></li><li><i>2</i><div><b>Judge records and paradigms</b>See how you do against lay, flow and tech judges.</div></li><li><i>3</i><div><b>Patterns in your comments</b>Know exactly what to fix before the next round.</div></li></ul></div>
+    <div class="pn"><div class="prog" aria-label="Step ${n+1} of 3">${[0,1,2].map(i=>`<i class="${i<=n?"on":""}"></i>`).join("")}</div>${body}
+    <div class="acts" style="margin-top:20px">${n>0?`<button class="btn ghost" id="s-back" type="button">Back</button>`:(st.edit?`<button class="btn ghost" id="s-cancel" type="button">Cancel</button>`:"")}<button class="btn" id="s-next" type="button">${!last?"Continue":st.edit?"Save profile":st.plan==="pro"?"Continue to checkout":"Create my account"}</button></div>${n===0||last?acctNote():""}</div></div>`;
+  const keep=()=>{const g=i=>$("#"+i);if(g("s-name"))st.name=g("s-name").value;if(g("s-email"))st.email=g("s-email").value;if(g("s-school"))st.school=g("s-school").value};
+  ["s-name","s-email","s-school"].forEach(i=>{const e=$("#"+i);if(e)e.oninput=keep});
+  const tog=(arr,v)=>{const i=arr.indexOf(v);i<0?arr.push(v):arr.splice(i,1)};
+  $("#view").querySelectorAll("[data-role]").forEach(b=>b.onclick=()=>{keep();st.role=b.dataset.role;vStart()});
+  $("#view").querySelectorAll("[data-ev]").forEach(b=>b.onclick=()=>{keep();tog(st.events,b.dataset.ev);vStart()});
+  $("#view").querySelectorAll("[data-goal]").forEach(b=>b.onclick=()=>{keep();tog(st.goals,b.dataset.goal);vStart()});
+  $("#view").querySelectorAll("[data-pick]").forEach(b=>b.onclick=()=>{st.plan=b.dataset.pick;vStart()});
+  const bk=$("#s-back");if(bk)bk.onclick=()=>{keep();st.step--;vStart()};
+  const cn=$("#s-cancel");if(cn)cn.onclick=()=>{st=blank();vStart()};
+  $("#s-next").onclick=async()=>{
+    keep();
+    if(n===0){
+      if(!st.name.trim()){toast("Add your name to continue.");$("#s-name").focus();return}
+      if(!okEmail(st.email)){toast("Enter a valid email address.");$("#s-email").focus();return}
+    }
+    if(!last){st.step++;vStart();return}
+    const wasEdit=st.edit,wantPro=st.plan==="pro"&&!wasEdit;
+    const ok=await saveP({...(P||{}),name:st.name.trim(),email:st.email.trim(),role:st.role,school:(st.school||"").trim(),events:st.events,goals:st.goals,notify:P&&P.notify});
+    if(!ok)return;st=blank();
+    if(wasEdit){toast("Profile saved.");go("start");return}
+    toast("Welcome to RFDIQ, "+String(P.name).split(" ")[0]+".");
+    go(wantPro?"checkout":(B.length?"home":"imp"));
+  };
+}
+
+/* ---------- sign-in gate and auth ---------- */
+const au={m:"signup",busy:false,sent:""};
+function vGate(){
+  if(gated()){
+    $("#view").innerHTML=`<div class="startg" style="margin-top:8px"><div><p class="eyebrow">Members only</p><h2>Log in to see your ballots</h2><p class="lead">Every account on RFDIQ has its own private space. Nothing is shown until you are logged in, and nobody else can see what is in yours.</p></div>
+    <div class="pn"><div class="acts" style="margin-top:0"><button class="btn" id="g-in">Log in</button><button class="btn ghost" id="g-up">Create a free account</button><button class="btn ghost" id="g-home">Back to home</button></div></div></div>`;
+    $("#g-in").onclick=()=>{au.m="login";go("auth")};$("#g-up").onclick=()=>{au.m="signup";go("auth")};
+  }else{
+    $("#view").innerHTML=`<div class="startg" style="margin-top:8px"><div><p class="eyebrow">One more step</p><h2>Finish setting up your account</h2><p class="lead">You are logged in, but your profile is not set up yet. It takes under a minute, and then your ballots, judges and insights are yours alone.</p></div>
+    <div class="pn"><div class="acts" style="margin-top:0"><button class="btn" id="g-go">Finish setup</button><button class="btn ghost" id="g-home">Back to home</button></div></div></div>`;
+    $("#g-go").onclick=()=>go("start");
+  }
+  $("#g-home").onclick=()=>go("home");
+}
+function vAuth(){
+  if(!SB){$("#view").innerHTML=`<div class="pn"><h2>RFDIQ is not connected yet</h2><p class="lead">Open <b>config.js</b> and paste in your Supabase project URL and anon key. The setup guide walks through it.</p></div>`;return}
+  const m=RECOVERY?"reset":au.m;
+  if(au.sent){
+    $("#view").innerHTML=`<div class="startg" style="margin-top:8px"><div><p class="eyebrow">Check your inbox</p><h2>Confirm your email</h2><p class="lead">We sent a link to <b>${esc(au.sent)}</b>. Open it on this device to finish creating your account.</p></div><div class="pn"><div class="acts" style="margin-top:0"><button class="btn ghost" id="a-back">Use a different email</button></div></div></div>`;
+    $("#a-back").onclick=()=>{au.sent="";vAuth()};return;
+  }
+  const T={signup:["Get started","Create your free account","Free for up to "+CFG.freeBallots+" ballots. No card needed."],login:["Welcome back","Log in","Pick up where you left off."],forgot:["Reset password","Forgot your password?","Enter your email and we will send you a reset link."],reset:["New password","Choose a new password","Pick something at least 8 characters long."]}[m];
+  const showEmail=m!=="reset",showPw=m!=="forgot";
+  $("#view").innerHTML=`<div class="startg" style="margin-top:8px"><div><p class="eyebrow">${T[0]}</p><h2>${T[1]}</h2><p class="lead">${T[2]}</p>
+    <ul class="perks"><li><i>1</i><div><b>A private ballot history</b>Only you can see what is in your account.</div></li><li><i>2</i><div><b>Judge records and paradigms</b>See how you do against lay, flow and tech judges.</div></li><li><i>3</i><div><b>Patterns in your comments</b>Know what to fix before the next round.</div></li></ul></div>
+    <form class="pn" id="a-form" novalidate>
+    ${showEmail?`<label for="a-email" class="lb" style="margin-top:0">Email</label><input id="a-email" type="email" autocomplete="email" inputmode="email" placeholder="you@example.com">`:""}
+    ${showPw?`<label for="a-pw" class="lb"${showEmail?"":' style="margin-top:0"'}>${m==="reset"?"New password":"Password"}</label><div class="pw"><input id="a-pw" type="password" autocomplete="${m==="login"?"current-password":"new-password"}" placeholder="${m==="login"?"Your password":"At least 8 characters"}"><button type="button" class="btn sm ghost" id="a-show" style="margin:0">Show</button></div>`:""}
+    <div class="acts" style="margin-top:20px"><button class="btn" id="a-go" type="submit">${{signup:"Create account",login:"Log in",forgot:"Send reset link",reset:"Save password"}[m]}</button></div>
+    ${m==="login"?`<p class="alt"><button type="button" id="a-forgot">Forgot your password?</button></p><p class="alt">New here? <button type="button" id="a-to-up">Create a free account</button></p>`:""}
+    ${m==="signup"?`<p class="alt">Already have an account? <button type="button" id="a-to-in">Log in</button></p><p class="alt" style="font-size:12.5px">By creating an account you agree to the <a href="terms.html" style="color:var(--ac)">Terms</a> and <a href="privacy.html" style="color:var(--ac)">Privacy Policy</a>.</p>`:""}
+    ${m==="forgot"?`<p class="alt"><button type="button" id="a-to-in">Back to log in</button></p>`:""}
+    </form></div>`;
+  const go_=(x)=>{au.m=x;vAuth()};
+  const q=id=>document.getElementById(id);
+  if(q("a-show"))q("a-show").onclick=()=>{const p=q("a-pw");const h=p.type==="password";p.type=h?"text":"password";q("a-show").textContent=h?"Hide":"Show"};
+  if(q("a-forgot"))q("a-forgot").onclick=()=>go_("forgot");
+  if(q("a-to-up"))q("a-to-up").onclick=()=>go_("signup");
+  if(q("a-to-in"))q("a-to-in").onclick=()=>go_("login");
+  q("a-form").onsubmit=async ev=>{
+    ev.preventDefault();if(au.busy)return;
+    const email=q("a-email")?q("a-email").value.trim():"",pw=q("a-pw")?q("a-pw").value:"";
+    if(showEmail&&!okEmail(email)){toast("Enter a valid email address.");q("a-email").focus();return}
+    if(showPw&&m!=="login"&&pw.length<8){toast("Use at least 8 characters for your password.");q("a-pw").focus();return}
+    if(showPw&&m==="login"&&!pw){toast("Enter your password.");q("a-pw").focus();return}
+    au.busy=true;q("a-go").disabled=true;
+    const back="//"+location.host+location.pathname;
+    try{
+      if(m==="signup"){
+        const {data,error}=await SB.auth.signUp({email,password:pw,options:{emailRedirectTo:location.protocol+back}});
+        if(error){toast(error.message);return}
+        if(data.user&&data.user.identities&&data.user.identities.length===0){toast("An account with this email already exists. Log in instead.");au.m="login";vAuth();return}
+        if(!data.session){au.sent=email;vAuth();return}
+        toast("Account created.");go("start");
+      }else if(m==="login"){
+        const {error}=await SB.auth.signInWithPassword({email,password:pw});
+        if(error){toast(/invalid login/i.test(error.message)?"That email and password do not match.":error.message);return}
+        go(P?"home":"start");
+      }else if(m==="forgot"){
+        const {error}=await SB.auth.resetPasswordForEmail(email,{redirectTo:location.protocol+back});
+        if(error){toast(error.message);return}
+        toast("If that email has an account, a reset link is on its way.");au.m="login";vAuth();
+      }else{
+        const {error}=await SB.auth.updateUser({password:pw});
+        if(error){toast(error.message);return}
+        RECOVERY=false;toast("Password updated.");go("home");
+      }
+    }catch(e){toast("Something went wrong. Check your connection and try again.")}
+    finally{au.busy=false;const g=q("a-go");if(g)g.disabled=false}
+  };
+}
+
+function review(){
+  const names={};imp.list.forEach(b=>names[jk(b.judge)]=b.judge);
+  const r=rec(imp.list);
+  return `<div class="pn"><div class="tg" style="margin-top:0"><h3>${esc(imp.tour||"Tournament")}</h3><span>${esc(imp.me)} · ${imp.list.length} ballots · ${r.w}W–${r.l}L</span></div>
+  <div class="lb">Judge types</div><p class="hint" style="margin:0 0 6px">Taken from saved Tabroom paradigms where you have them, otherwise guessed from the comments. Fix any that look wrong.</p>`+
+  Object.keys(names).map(k=>`<div class="jt"><span>${esc(names[k])} <a class="lk" href="${esc(tabUrl(names[k]))}" target="_blank" rel="noopener noreferrer" style="font-size:12px">paradigm ↗</a></span><select data-jt="${esc(k)}" aria-label="Judge type for ${esc(names[k])}">${opts(JT,imp.types[k])}</select></div>`).join("")+
+  `<button class="btn" id="doimp">Import ${imp.list.length} ballots</button></div>
+  <div class="lb">Preview</div><div class="pv">`+
+  imp.list.map(b=>`<div class="pvr"><span class="rd" style="width:56px">${esc(rshort(b.round))}</span><div class="m"><b>${esc(b.event)}</b><small>${esc(b.side)} vs ${esc(b.opp)} · Judge ${esc(b.judge)}</small></div><span class="chip ${b.result==="Win"?"W":"L"}">${esc(b.result||"–")}</span></div>`).join("")+`</div>`;
+}
+function vImp(){
+  const L=imp&&imp.list;
+  $("#view").innerHTML=head("Step 1","Import a tournament","Copy your whole SpeechWire eBallots page and paste it here. Rounds, judges, results, points and comments fill in on their own.")+nudge()+
+  `<div class="pn"><ul class="steps"><li><i>1</i>Open your eBallots page</li><li><i>2</i>Select all and copy</li><li><i>3</i>Paste below</li></ul>
+  <label for="raw" class="lb" style="margin-top:0">SpeechWire page</label><textarea id="raw" class="drop" placeholder="Paste here. It reads automatically."></textarea>
+  <div class="acts"><button class="btn" id="go">Read ballots</button><button class="btn ghost" id="toadd">Add one ballot by hand</button></div>
+  <p class="hint">${imp&&!L.length?"No ballots found in that paste. Make sure you copied the whole page, including the round headers.":"Pasting the same tournament again updates its ballots without duplicates."}</p></div>`+(L&&L.length?review():"");
+  const run=()=>{if(!$("#raw").value.trim())return;imp=parseAll($("#raw").value);vImp()};
+  $("#go").onclick=run;$("#raw").onpaste=()=>setTimeout(run,50);$("#toadd").onclick=()=>go("add");
+  $("#view").querySelectorAll("[data-jt]").forEach(s=>s.onchange=()=>{imp.types[s.dataset.jt]=s.value});
+  const d=$("#doimp");
+  if(d)d.onclick=async()=>{const l=imp.list.map(b=>({...b,jtype:imp.types[jk(b.judge)]||"Unknown"}));d.disabled=true;d.textContent="Importing\u2026";const done=await importList(l);if(done)imp=null;else{d.disabled=false;d.textContent="Import "+l.length+" ballots"}};
+}
+
+function vAdd(){
+  const d=draft;
+  const names=[...new Set(B.map(b=>b.judge).filter(Boolean))];
+  $("#view").innerHTML=head("Manual","Add a ballot by hand","Use this for a single ballot. For a whole tournament, the Import tab is faster.")+`<div class="pn">
+  <label for="raw" class="lb" style="margin-top:0">Paste one ballot</label>
+  <textarea id="raw" placeholder="Paste the full ballot here, then tap Auto-fill">${esc(d.raw||"")}</textarea>
+  <button class="btn ghost" id="parse">Auto-fill from paste</button>
+  <p class="hint">Looks for lines like "Judge:", "Round:", "Rank:" and "Comments:". Check each field before saving.</p></div>
+  <div class="pn">
+  <div class="g2"><div><label for="tournament">Tournament</label><input id="tournament" value="${esc(d.tournament)}"></div>
+  <div><label for="date">Date</label><input id="date" type="date" value="${esc(d.date||new Date().toISOString().slice(0,10))}"></div></div>
+  <div class="g3"><div><label for="event">Event</label><input id="event" list="evl" value="${esc(d.event)}"><datalist id="evl">${EV.map(e=>`<option>${e}</option>`).join("")}</datalist></div>
+  <div><label for="round">Round</label><input id="round" value="${esc(d.round)}"></div>
+  <div><label for="side">Side</label><select id="side">${opts(["","Aff/Pro","Neg/Con"],d.side)}</select></div></div>
+  <div class="g2"><div><label for="judge">Judge</label><input id="judge" list="jl" value="${esc(d.judge)}"><datalist id="jl">${names.map(n=>`<option>${esc(n)}</option>`).join("")}</datalist></div>
+  <div><label for="jtype">Judge type</label><select id="jtype">${opts(JT,d.jtype||"Unknown")}</select></div></div>
+  <div class="g3"><div><label for="result">Result</label><select id="result">${opts(["","Win","Loss","Other"],d.result)}</select></div>
+  <div><label for="rank">Rank (speech)</label><input id="rank" inputmode="numeric" value="${esc(d.rank)}"></div>
+  <div><label for="points">Points</label><input id="points" inputmode="decimal" value="${esc(d.points)}"></div></div>
+  <label for="comments">Comments / RFD</label><textarea id="comments" style="min-height:140px">${esc(d.comments)}</textarea>
+  <div class="acts"><button class="btn" id="save">Save ballot</button><button class="btn ghost" id="clr">Clear</button></div></div>`;
+  const keep=()=>{["raw","tournament","date","event","round","side","judge","jtype","result","rank","points","comments"].forEach(k=>d[k]=$("#"+k).value)};
+  $("#view").oninput=keep;
+  $("#parse").onclick=()=>{const p=parse($("#raw").value);keep();Object.keys(p).forEach(k=>{if(p[k])d[k]=p[k]});if(d.judge&&judgeType(d.judge))d.jtype=judgeType(d.judge);vAdd()};
+  $("#judge").onchange=()=>{keep();const t=judgeType(d.judge);if(t){d.jtype=t;vAdd()}};
+  $("#clr").onclick=()=>{draft={};vAdd()};
+  $("#save").onclick=async()=>{
+    keep();
+    if(!d.judge&&!d.comments){toast("Add at least a judge or comments.");return}
+    if(plan()==="free"&&room()<1){paywall({need:1});return}
+    const b={id:"b"+Date.now(),ts:Date.now(),tournament:d.tournament||"",date:d.date||"",event:d.event||"",round:d.round||"",side:d.side||"",judge:(d.judge||"").trim(),jtype:d.jtype||"Unknown",result:d.result||"",rank:d.rank||"",points:d.points||"",comments:d.comments||""};
+    draft={};await save(b);toast("Ballot saved.");go("log");
+  };
+}
+function vLog(){
+  if(!B.length){$("#view").innerHTML=head("Ballots","Your ballots","Every round you have imported lives here.")+`<div class="pn empty"><b>No ballots yet</b>Paste a SpeechWire page on the Import tab and your rounds show up here.<br><button class="btn" id="g1">Import a tournament</button></div>`;$("#g1").onclick=()=>go("imp");return}
+  const q=filter.toLowerCase();
+  const L=B.filter(b=>(!q||JSON.stringify(b).toLowerCase().includes(q))&&(rf==="all"||(rf==="W"?b.result==="Win":b.result==="Loss")));
+  const groups={};L.forEach(b=>{const k=b.tournament||"Untitled";(groups[k]=groups[k]||[]).push(b)});
+  const order=Object.keys(groups).sort((a,b)=>Math.max(...groups[b].map(x=>x.ts))-Math.max(...groups[a].map(x=>x.ts)));
+  const card=b=>{
+    const j=J[jk(b.judge)]||{};
+    return `<details class="bl" data-id="${esc(b.id)}"${OPEN.has(b.id)?" open":""}><summary><span class="rd">${esc(rshort(b.round))}</span>
+    <div class="who"><b>${esc(b.judge||"Unknown judge")}</b><small><span class="chip ty ${tc(b.jtype)}">${esc(b.jtype||"Unknown")}</span>${esc([b.event,b.side,b.opp?"vs "+b.opp:""].filter(Boolean).join(" · "))}</small></div>
+    <div class="res">${b.result?`<span class="chip ${b.result==="Win"?"W":b.result==="Loss"?"L":""}">${esc(b.result)}</span>`:""}<em>${esc(b.points||(b.rank?"Rank "+b.rank:""))}</em></div></summary>
+    <div class="bd">${b.comments?`<div class="cm">${esc(b.comments)}</div>`:""}${b.rfd?`<div class="cm"><b>Reason for decision</b>\n${esc(b.rfd)}</div>`:""}
+    ${j.paradigm?`<details style="margin-top:12px"><summary class="lb" style="cursor:pointer;margin:0">Judge paradigm</summary><div class="cm box">${esc(j.paradigm)}</div></details>`:""}
+    <div class="acts" style="margin-top:14px"><button class="btn sm ghost danger" data-d="${esc(b.id)}">Delete</button></div></div></details>`};
+  $("#view").innerHTML=head("Ballots","Your ballots",`${B.length} rounds across ${new Set(B.map(b=>b.tournament)).size} tournament${new Set(B.map(b=>b.tournament)).size>1?"s":""}. Tap a round to read the comments.`)+nudge()+
+  `<div class="tools"><input id="f" type="search" placeholder="Search judges, comments, tournaments" aria-label="Search ballots" value="${esc(filter)}"><div class="chips">${[["all","All"],["W","Wins"],["L","Losses"]].map(([k,l])=>`<button data-rf="${k}" class="${rf===k?"on":""}">${l}</button>`).join("")}</div></div>`+
+  (order.length?order.map(k=>{const r=rec(groups[k]);return `<div class="tg"><h3>${esc(k)}</h3><span>${r.w}W–${r.l}L · ${groups[k].length} rounds</span></div>`+groups[k].sort((a,b)=>a.ts-b.ts).map(card).join("")}).join(""):`<div class="pn empty"><b>Nothing matches</b>Try a different search or filter.</div>`);
+  const f=$("#f");f.oninput=()=>{filter=f.value;const p=f.selectionStart;vLog();const n=$("#f");n.focus();n.setSelectionRange(p,p)};
+  $("#view").querySelectorAll("[data-rf]").forEach(b=>b.onclick=()=>{rf=b.dataset.rf;vLog()});
+  $("#view").querySelectorAll("details.bl").forEach(d=>d.addEventListener("toggle",()=>{d.open?OPEN.add(d.dataset.id):OPEN.delete(d.dataset.id)}));
+  $("#view").querySelectorAll("[data-d]").forEach(x=>x.onclick=()=>{
+    if(x.dataset.arm){del(x.dataset.d);return}
+    x.dataset.arm="1";x.textContent="Tap again to delete";setTimeout(()=>{if(x.isConnected){delete x.dataset.arm;x.textContent="Delete"}},3500)});
+}
+function vJudges(){
+  const m={};B.forEach(b=>{const k=jk(b.judge)||"unknown";(m[k]=m[k]||[]).push(b)});
+  const keys=Object.keys(m).sort((a,b)=>m[b].length-m[a].length);
+  $("#view").innerHTML=head("Judges","Judges and paradigms","Every judge you have had, their record in front of you, and their Tabroom paradigm.")+connPanel()+
+  (keys.length?keys.map(k=>{const l=m[k],r=rec(l),t=judgeType(l[0].judge)||"Unknown",id="j:"+k;
+    return `<details class="bl jc" data-id="${esc(id)}"${OPEN.has(id)?" open":""}><summary><div class="who"><b>${esc(l[0].judge||"Unknown")}</b><small><span class="chip ty ${tc(t)}">${esc(t)}</span>${J[k]&&J[k].paradigm?`<span class="chip W">Paradigm saved</span>`:""}</small></div>
+    <div class="stat"><b>${r.w}–${r.l}</b> · ${pct(r)}<br>${l.length} ballot${l.length>1?"s":""} · avg ${avgPts(l)}</div></summary>
+    <div class="bd"><div class="jx"><div><label for="jt-${esc(k)}">Judge type</label><select id="jt-${esc(k)}" data-j="${esc(k)}">${opts(JT,t)}</select></div><div><div class="lb">Win rate</div><div class="track"><i style="width:${r.n?100*r.w/r.n:0}%"></i></div></div></div>${pblock(k,l[0].judge)}</div></details>`}).join(""):`<div class="pn empty"><b>No judges yet</b>Import a tournament and your judges appear here.<br><button class="btn" id="g1">Import a tournament</button></div>`);
+  const g1=$("#g1");if(g1)g1.onclick=()=>go("imp");
+  bindPar();
+  $("#view").querySelectorAll("details.bl").forEach(d=>d.addEventListener("toggle",()=>{d.open?OPEN.add(d.dataset.id):OPEN.delete(d.dataset.id)}));
+  $("#view").querySelectorAll("select[data-j]").forEach(s=>s.onchange=async()=>{
+    await saveJ({...(J[s.dataset.j]||{}),kind:"judge",key:s.dataset.j,name:(J[s.dataset.j]&&J[s.dataset.j].name)||(B.find(b=>jk(b.judge)===s.dataset.j)||{}).judge||"",jtype:s.value});
+    for(const b of B.filter(b=>(jk(b.judge)||"unknown")===s.dataset.j))await save({...b,jtype:s.value});
+  });
+}
+
+const STOP=new Set("the a an and or but to of in on for with is are was were be been it this that you your he she they their his her i we my our at as by from not no so if then than there here have has had do does did can could would should will just very more most also into out up about what which who how when where why all any some one two like make made good well much too them these those over only other such because while after before between".split(" "));
+
+function vStats(){
+  if(!B.length){$("#view").innerHTML=head("Insights","Insights","Win rates and patterns across all of your rounds.")+`<div class="pn empty"><b>Nothing to chart yet</b>Add ballots and your numbers show up here.<br><button class="btn" id="g1">Import a tournament</button></div>`;$("#g1").onclick=()=>go("imp");return}
+  const by=(fn,keys)=>keys.map(k=>{const l=B.filter(b=>fn(b)===k);return{k,l,r:rec(l)}}).filter(x=>x.l.length);
+  const all=rec(B),A=analyzeAll(),mx=Math.max(1,...A.map(a=>a.v));
+  const brow=x=>`<div class="brow"><span class="bl2">${esc(x.k)}</span><div class="track"><i style="width:${x.r.n?100*x.r.w/x.r.n:0}%"></i></div><span class="bv">${x.r.w}–${x.r.l}<em>${pct(x.r)}</em></span><span class="bp">${avgPts(x.l)}</span></div>`;
+  const sect=(h,rows)=>`<div class="pn"><div class="tg" style="margin:0 0 8px"><h3>${h}</h3></div><div class="bh"><span></span><span>Win rate</span><span>W–L</span><span>Avg</span></div>${rows.map(brow).join("")}</div>`;
+  const types=by(b=>b.jtype||"Unknown",JT),events=by(b=>b.event||"Unspecified",[...new Set(B.map(b=>b.event||"Unspecified"))]),sides=by(b=>b.side,["Aff/Pro","Neg/Con"]);
+  const ranked=types.filter(x=>x.r.n>=2&&x.k!=="Unknown").sort((a,b)=>b.r.w/b.r.n-a.r.w/a.r.n);
+  const ins=ranked.length>1?`<div class="insight">You win most with <b>${esc(ranked[0].k)}</b> judges (${ranked[0].r.w}–${ranked[0].r.l}) and least with <b>${esc(ranked[ranked.length-1].k)}</b> judges (${ranked[ranked.length-1].r.w}–${ranked[ranked.length-1].r.l}).</div>`:"";
+  const th=A.slice().sort((a,b)=>b.v-a.v).map(a=>{const id="th:"+a.k;return `<details class="thr th-${a.k}" data-id="${id}"${OPEN.has(id)?" open":""}><summary><span class="nm">${esc(a.n)}</span><div class="split" style="width:${Math.max(6,100*a.v/mx)}%"><i class="p" style="width:${a.v?100*a.p/a.v:0}%"></i><i class="f" style="width:${a.v?100*a.f/a.v:0}%"></i></div><span class="ct"><b>${a.p}</b> good · <b>${a.f}</b> fix</span></summary>
+    <div class="q">${plan()!=="pro"?lockq():a.lines.length?a.lines.slice(0,8).map(l=>`<div class="qt"><i class="tdot ${l.tn}" style="display:inline-block;margin-right:8px"></i>${hl(l.s)}<small>${esc(l.b.judge||"Judge")} · ${esc(rshort(l.b.round))} · ${esc(l.b.tournament||"")}</small></div>`).join(""):`<p class="hint">No comments about this yet.</p>`}</div></details>`}).join("");
+  $("#view").innerHTML=head("Insights","Insights","Win rates and patterns across all of your rounds.")+
+  `<div class="tiles"><div class="tile hero"><div class="v">${all.w}–${all.l}</div><div class="k">Record</div></div><div class="tile"><div class="v">${pct(all)}</div><div class="k">Win rate</div></div><div class="tile"><div class="v">${avgPts(B)}</div><div class="k">Avg points</div></div><div class="tile"><div class="v">${B.length}</div><div class="k">Ballots</div></div></div>`+ins+
+  `<div class="pn"><div class="tg" style="margin:0 0 10px"><h3>Comment themes</h3><span>tap a theme to read the comments</span></div><div class="radwrap"><div>${radar(A)}</div><div><div class="rdo" id="rdo"><b>Tap a point</b><br><span style="color:var(--mu)">Each point is a theme. Further out means judges mention it more.</span></div></div></div></div>`+th+
+  sect("By judge type",types)+sect("By event",events)+(sides.length?sect("By side",sides):"");
+  bindRadar(A);
+  $("#view").querySelectorAll("details.thr").forEach(d=>d.addEventListener("toggle",()=>{d.open?OPEN.add(d.dataset.id):OPEN.delete(d.dataset.id)}));
+}
+
+(async()=>{
+  try{
+    if(!CONF.SUPABASE_URL||!CONF.SUPABASE_ANON_KEY||!window.supabase||/YOUR-/.test(CONF.SUPABASE_URL)){mode="out";status("Not connected","local");render();return}
+    SB=window.supabase.createClient(CONF.SUPABASE_URL,CONF.SUPABASE_ANON_KEY,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});
+    Promise.resolve(SB.rpc("debater_count")).then(r=>{if(r&&typeof r.data==="number"){DEB=r.data;if(mode!=="load"&&tab==="home"&&!RECOVERY)render()}}).catch(()=>{});
+    SB.auth.onAuthStateChange((ev,sess)=>{
+      setTimeout(async()=>{
+        if(ev==="PASSWORD_RECOVERY"){RECOVERY=true;await applySession(sess);return}
+        if(ev==="SIGNED_IN"||ev==="SIGNED_OUT"||ev==="USER_UPDATED"){
+          if(ev==="SIGNED_IN"&&sess&&USER&&sess.user.id===USER.id)return;
+          await applySession(sess);
+        }
+      },0);
+    });
+    const {data}=await SB.auth.getSession();
+    await applySession(data.session);
+    if(/[?&]paid=1/.test(location.search)&&USER){
+      try{history.replaceState(null,"",location.pathname+"#start")}catch(e){}
+      for(let i=0;i<8&&plan()!=="pro";i++){await new Promise(r=>setTimeout(r,1500));try{await loadAll()}catch(e){}}
+      render();toast(plan()==="pro"?"You are on Pro. Thank you!":"Payment received. Pro will switch on in a moment.");
+    }
+  }catch(e){mode="out";status("Could not connect","local");render()}
+})();
+</script>
+</body></html>
