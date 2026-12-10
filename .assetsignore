@@ -1,0 +1,6 @@
+supabase
+SETUP.md
+tabroom-worker.js
+wrangler.jsonc
+.assetsignore
+.git
