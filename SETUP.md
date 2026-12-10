@@ -18,7 +18,11 @@ The anon key is meant to be public. Never paste the **service_role** key anywher
 
 ## 3. Put the site online
 
-Easiest: go to app.netlify.com/drop, drag the whole `rfdiq-site` folder onto the page. You get a link like `https://something.netlify.app`. Open it. You should see RFDIQ with a Log in button.
+The site lives on GitHub and deploys to Cloudflare by itself.
+
+1. Put these files in a GitHub repository (the `supabase` folder, `SETUP.md` and `tabroom-worker.js` are for you, not the website, and `.assetsignore` keeps them off the public site).
+2. In Cloudflare, go to **Workers and Pages**, **Create**, **Import a repository**, and pick your repo. Name the project, leave **Build command** empty and click **Deploy**.
+3. Open the project's **Settings**, **Domains and Routes**, and switch on the `workers.dev` address. That is your site link.
 
 Then tell Supabase the address: **Authentication**, **URL Configuration**. Set **Site URL** to your link (no trailing slash) and add the same link under **Redirect URLs**, with `/**` on the end too.
 
@@ -56,13 +60,13 @@ To go live: finish Stripe's business verification, flip Stripe to live mode, and
 
 ## 7. Auto-fetch Tabroom paradigms (optional)
 
-Deploy `tabroom-worker.js` as a Worker like you did before, then paste its link into `TABROOM_WORKER_URL` in `config.js` and re-upload the folder. Everyone's Auto-fetch then works with no setup of their own.
+Deploy `tabroom-worker.js` as a Worker like you did before, then paste its link into `TABROOM_WORKER_URL` in `config.js` and commit the change. Everyone's Auto-fetch then works with no setup of their own.
 
 ## Changing things later
 
 - **Free ballot limit:** edit `lim int := 15` in the SQL (run `schema.sql` again) and `freeBallots` in `index.html`.
 - **Prices:** make new prices in Stripe and update the two price secrets, plus `proPrice` in `index.html`.
-- **Re-upload:** on Netlify, open the site, **Deploys**, drag the folder again.
+- **Updating the site:** change the files in GitHub. Cloudflare redeploys by itself in about a minute.
 
 ## Not built yet
 

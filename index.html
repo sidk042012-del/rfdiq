@@ -211,8 +211,6 @@ details.jc>summary{grid-template-columns:minmax(0,1fr) auto 14px}
 .sec{margin-top:44px}
 .sec>h2{font:700 clamp(26px,4vw,38px)/1.05 var(--fd);letter-spacing:-.03em;margin:0 0 8px}
 .sec>.lead{margin-bottom:20px}
-.how{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
-@media(max-width:760px){.how{grid-template-columns:minmax(0,1fr)}}
 .sp{position:relative;overflow:hidden;border:1px solid var(--line);border-radius:18px;padding:20px;background:linear-gradient(180deg,var(--panel2),var(--panel))}
 .sp::before{content:"";position:absolute;inset:0;pointer-events:none;opacity:0;transition:opacity .2s;background:radial-gradient(260px circle at var(--mx,50%) var(--my,50%),color-mix(in srgb,var(--ac) 22%,transparent),transparent 70%)}
 .sp:hover::before{opacity:1}.sp:hover{border-color:var(--line2)}
@@ -256,6 +254,18 @@ mark.dim{background:none;border-color:transparent}
 @media(max-width:480px){.thr>summary{grid-template-columns:86px minmax(0,1fr) 62px;gap:8px}}
 footer.ft{margin-top:56px;padding-top:20px;border-top:1px solid var(--line);color:var(--mu);font-size:13px;display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}
 @media(prefers-reduced-motion:reduce){.fl,.mq>div,.rotw::after{animation:none!important}.hc{transition:none}}
+/* ---------- dashboard ---------- */
+.tile{position:relative}.spark{position:absolute;right:12px;bottom:14px;opacity:.9}
+.todo{list-style:none;margin:8px 0 0;padding:0}
+.todo li{display:flex;align-items:center;gap:12px;padding:11px 0;border-top:1px solid var(--line)}
+.todo i{flex:none;width:26px;height:26px;border-radius:50%;display:grid;place-items:center;font:600 12px var(--fm);font-style:normal;border:1px solid var(--line2);color:var(--mu)}
+.todo li.ok i{background:var(--ok);border-color:var(--ok);color:var(--on-ac)}
+.todo div{min-width:0;flex:1}.todo b{display:block;font-size:14px}.todo span{display:block;color:var(--mu);font-size:12.5px;margin-top:2px}
+.rr{display:flex;align-items:center;gap:12px;padding:10px 0;border-top:1px solid var(--line)}
+.rr div{min-width:0;flex:1}.rr b{display:block;font-size:14px}
+.rr small{display:block;color:var(--mu);font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.rr em{font:600 13px var(--fm);font-style:normal;min-width:38px;text-align:right}
+.dj{margin-top:14px}.who2{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
 /* ---------- progress, prep ---------- */
 .ptc{width:100%;height:auto;display:block;overflow:visible}
 .ptc text{font:10px var(--fm);fill:var(--mu)}
@@ -401,11 +411,12 @@ footer.ft{margin-top:56px;padding-top:20px;border-top:1px solid var(--line);colo
 const JT=["Lay","Parent","Flow","Tech","Coach/Experienced","Unknown"];
 const EV=["Policy","LD","PF","Congress","Extemp","Impromptu","Original Oratory","Humorous Interp","Dramatic Interp","Duo","Informative","Prose","Poetry","Other"];
 const TABS=["home","imp","log","judges","stats"];
-const ROUTES=[...TABS,"add","start","plans","checkout","auth"];
+const ROUTES=[...TABS,"welcome","add","start","plans","checkout","auth"];
 const esc=s=>String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const $=s=>document.querySelector(s);
 let B=[],mode="load",tab="home",draft={},filter="",rf="all",imp=null,J={},P=null;
 const OPEN=new Set();
+let jf="all",sf="all",jq="",js="n";
 /* Plan settings. Everything marked TBD is a placeholder to decide later. */
 const CFG={freeBallots:15,nudgeAt:.7,proPrice:8,teamPrice:25,annualMonths:10};
 const jk=n=>String(n||"").trim().toLowerCase();
@@ -453,7 +464,7 @@ async function loadAll(){
 async function applySession(sess){
   if(!sess||!sess.user){USER=null;B=[];J={};P=null;mode="out";status("Signed out","local");render();return}
   USER=sess.user;
-  try{await loadAll();mode="db";status("Private · synced to your account","ok")}
+  try{await loadAll();mode="db";status("Synced","ok");$("#pill").title="Your ballots are private to your account and synced across your devices"}
   catch(e){mode="out";USER=null;const why=String((e&&(e.message||e.details))||"unknown error").slice(0,140);try{console.error("RFDIQ load error",e)}catch(x){}status("Could not load your data","local");toast("Could not load your data: "+why)}
   render();
 }
@@ -523,11 +534,11 @@ async function fetchPar(k,name,id){
 }
 function connPanel(){
   const px=PX();
-  return `<div class="pn"><div class="conn"><div><h2>Tabroom paradigms</h2><p>${px?"Auto-fetch is connected. Paradigms are pulled and every judge is sorted for you.":"Link each judge to Tabroom, or connect auto-fetch to pull paradigms in one tap."}</p></div>
-  <div class="acts">${px?`<button class="btn sm" id="pfall">Fetch all paradigms</button>`:""}<span class="chip ${px?"W":""}">${px?"Connected":"Not connected"}</span></div></div>
-  <details class="set"${px?"":" open"}><summary>Connection settings</summary>
-  <label for="pxu">Worker link</label><div class="row"><input id="pxu" placeholder="https://your-worker.your-name.workers.dev" value="${esc(px)}"><button class="btn sm ghost" id="pxs">Save</button></div>
-  <label for="lk">Look up any judge</label><div class="row"><input id="lk" placeholder="First Last"><a class="btn sm ghost" id="lka" target="_blank" rel="noopener noreferrer" href="https://www.tabroom.com/index/paradigm.mhtml">Open on Tabroom ↗</a></div></details></div>`;
+  return `<div class="pn"><div class="conn"><div><h2>Tabroom paradigms</h2><p>${px?"Auto-fetch is on. Pull every judge's paradigm in one tap.":"Open a judge on Tabroom, then paste their paradigm here so it sits next to your ballots."}</p></div>
+  <div class="acts">${px?`<button class="btn sm" id="pfall">Fetch all paradigms</button>`:""}</div></div>
+  <label for="lk">Look up any judge</label><div class="row"><input id="lk" placeholder="First Last"><a class="btn sm ghost" id="lka" target="_blank" rel="noopener noreferrer" href="https://www.tabroom.com/index/paradigm.mhtml">Open on Tabroom ↗</a></div>
+  ${CONF.TABROOM_WORKER_URL?"":`<details class="set"><summary>Auto-fetch (advanced)</summary><p class="hint">Only needed if you run your own Tabroom worker.</p>
+  <label for="pxu">Worker link</label><div class="row"><input id="pxu" placeholder="https://your-worker.your-name.workers.dev" value="${esc(px)}"><button class="btn sm ghost" id="pxs">Save</button></div></details>`}</div>`;
 }
 function pblock(k,name){
   const j=J[k]||{};
@@ -782,13 +793,13 @@ function render(){
   const L={home:"Home",imp:"Import",log:"Ballots",judges:"Judges",stats:"Insights"};
   $("#nav").innerHTML='<div class="seg">'+TABS.map(k=>`<button class="${tab===k?"on":""}" data-t="${k}" ${tab===k?'aria-current="page"':""}>${IC[k]}<span>${L[k]}</span>${k==="log"&&B.length?`<span class="n">${B.length}</span>`:""}</button>`).join("")+"</div>";
   $("#nav").querySelectorAll("button").forEach(b=>b.onclick=()=>go(b.dataset.t));
-  $("#view").dataset.t=tab;
+  $("#view").dataset.t=tab==="welcome"?"home":(tab==="home"&&mode==="db"&&P)?"dash":tab;
   drawAcct();
   if(RECOVERY)tab="auth";
   if(gated()&&["start","checkout"].includes(tab))tab="auth";
   if(["imp","add","log","judges","stats"].includes(tab)&&(gated()||!P)){vGate();return}
   if(tab==="auth"&&!gated()&&!RECOVERY){tab="start"}
-  ({home:vHome,imp:vImp,add:vAdd,start:vStart,plans:vPlans,checkout:vCheckout,log:vLog,judges:vJudges,stats:vStats,auth:vAuth})[tab]();
+  ({home:(mode==="db"&&P)?vDash:vHome,welcome:vHome,imp:vImp,add:vAdd,start:vStart,plans:vPlans,checkout:vCheckout,log:vLog,judges:vJudges,stats:vStats,auth:vAuth})[tab]();
 }
 function opts(a,sel){return a.map(x=>`<option${x===sel?" selected":""}>${esc(x)}</option>`).join("")}
 function head(eb,h,p){return `<p class="eyebrow">${eb}</p><h2>${h}</h2><p class="lead">${p}</p>`}
@@ -1247,7 +1258,7 @@ function shiftHtml(){
   return `<div class="pn"><div class="tg" style="margin:0 0 10px"><h3>What is changing in your comments</h3><span>fix notes per round, first ${h} vs last ${nr}</span></div><div class="shg">${col("Coming up less",down,"Nothing has dropped off yet.")}${col("Coming up more",up,"Nothing new is piling up.")}</div></div>`;
 }
 function prepCard(l){
-  const c=themeCounts(l),fix=c.filter(q=>q.f>0).sort((a,b)=>b.f-a.f).slice(0,3),good=c.filter(q=>q.p>0&&q.p>q.f).sort((a,b)=>b.p-a.p).slice(0,3);
+  const c=themeCounts(l),fix=c.filter(q=>q.f>0).sort((a,b)=>b.f-a.f).slice(0,3),good=c.filter(q=>q.p>0&&q.p>q.f&&!c.slice().filter(z=>z.f>0).sort((a,b)=>b.f-a.f).slice(0,3).some(z=>z.k===q.k)).sort((a,b)=>b.p-a.p).slice(0,3);
   const last=byTime(l).slice(-1)[0];if(!last)return "";
   const pills=(a,n)=>`<div class="pr">${a.map(q=>`<span class="pc th-${q.k}"><i></i>${esc(q.n)} <b>${q[n]}</b></span>`).join("")}</div>`;
   return `<div class="prep"><div class="lb">Before you see them again</div>${fix.length?`<p class="hint">They have told you to work on</p>${pills(fix,"f")}`:`<p class="hint">No fix notes from this judge yet.</p>`}${good.length?`<p class="hint">They liked your</p>${pills(good,"p")}`:""}<p class="hint">Last time: ${esc([last.result,last.points&&last.points+" points"].filter(Boolean).join(", ")||"no result saved")} in ${esc(rshort(last.round))}${last.tournament?" at "+esc(last.tournament):""}.</p></div>`;
@@ -1263,10 +1274,47 @@ function exportCsv(){
   }catch(e){toast("Could not export. Try again.")}
 }
 
+/* ---------- signed-in dashboard ---------- */
+function spark(v){
+  if(v.length<3)return "";const w=84,h=26,lo=Math.min(...v),hi=Math.max(...v),r=Math.max(.01,hi-lo);
+  const pts=v.map((n,i)=>(i*(w-4)/(v.length-1)+2).toFixed(1)+","+(h-3-(n-lo)/r*(h-6)).toFixed(1)).join(" ");
+  return `<svg class="spark" viewBox="0 0 ${w} ${h}" width="${w}" height="${h}" aria-hidden="true"><polyline points="${pts}" fill="none" stroke="var(--ac)" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/></svg>`;
+}
+const flipName=n=>{n=String(n||"").trim();return n.includes(",")?(n.split(",").slice(1).join(" ").trim()+" "+n.split(",")[0].trim()).trim():n};
+function vDash(){
+  const name=String(P.name||"").trim().split(/\s+/)[0]||"there",all=rec(B),L=byTime(B),has=B.length>0;
+  const tours=new Set(B.map(b=>b.tournament||"Untitled")).size,pts=L.map(b=>parseFloat(b.points)).filter(n=>!isNaN(n));
+  const done=[has,B.some(b=>(b.jtype||judgeType(b.judge)||"Unknown")!=="Unknown"),Object.values(J).some(j=>j&&j.paradigm)];
+  const stepsT=[["Import a tournament","Paste your SpeechWire page and every round is sorted for you.","imp","Import"],["Set your judge types","Mark each judge Lay, Flow or Tech so your win rates mean something.","judges","Open judges"],["Save a paradigm","Open a judge on Tabroom and paste what they say next to your ballots.","judges","Open judges"]];
+  const setup=done.every(Boolean)?"":`<div class="pn"><div class="tg" style="margin:0 0 4px"><h3>Get set up</h3><span>${done.filter(Boolean).length} of 3 done</span></div><ol class="todo">${stepsT.map((t,i)=>`<li class="${done[i]?"ok":""}"><i aria-hidden="true">${done[i]?"✓":i+1}</i><div><b>${t[0]}</b><span>${t[1]}</span></div>${done[i]?"":`<button class="btn sm ghost" data-go="${t[2]}">${t[3]}</button>`}</li>`).join("")}</ol></div>`;
+  const tiles=has?`<div class="tiles"><div class="tile hero"><div class="v">${all.w}–${all.l}</div><div class="k">Record</div></div><div class="tile"><div class="v">${pct(all)}</div><div class="k">Win rate</div></div><div class="tile">${spark(pts.slice(-12))}<div class="v">${avgPts(B)}</div><div class="k">Avg points</div></div><div class="tile"><div class="v">${B.length}</div><div class="k">Ballots</div></div></div>`:"";
+  const rc=L.slice(-6),fixes=themeCounts(rc).filter(q=>q.f>0).sort((a,b)=>b.f-a.f).slice(0,3);
+  const focus=has?`<div class="pn"><div class="tg" style="margin:0 0 8px"><h3>Work on next</h3><span>from your last ${rc.length} ballot${rc.length>1?"s":""}</span></div>${fixes.length?`<div class="pr" style="margin-top:0">${fixes.map(q=>`<span class="pc th-${q.k}"><i></i>${esc(q.n)} <b>${q.f}</b></span>`).join("")}</div><p class="hint" style="margin:10px 0 0">Judges most often asked you to fix these. ${plan()==="pro"?"Open Insights to read the comments behind each one.":"Pro lets you read the comments behind each one."}</p>`:`<p class="hint" style="margin:0">No fix notes in your recent ballots. Keep doing what you are doing.</p>`}</div>`:"";
+  const names=[...new Set(B.map(b=>String(b.judge||"").trim()).filter(Boolean))];
+  const prep=`<div class="pn"><div class="tg" style="margin:0 0 8px"><h3>Who is judging you?</h3><span>look a judge up before your round</span></div><div class="row"><input id="dj" list="djl" placeholder="Judge name" autocomplete="off" aria-label="Judge name"><a class="btn sm ghost" id="dja" href="${esc(tabUrl(""))}" target="_blank" rel="noopener noreferrer">Tabroom ↗</a></div><datalist id="djl">${names.map(n=>`<option value="${esc(n)}">`).join("")}</datalist><div id="djr" aria-live="polite"></div></div>`;
+  const recent=has?`<div class="pn"><div class="tg" style="margin:0 0 6px"><h3>Recent rounds</h3><button class="lnk" data-go="log" type="button">All ${B.length} ballots</button></div>${L.slice(-5).reverse().map(b=>`<div class="rr"><span class="rd">${esc(rshort(b.round))}</span><div><b>${esc(b.judge||"Unknown judge")}</b><small>${esc([b.tournament,b.event,b.side].filter(Boolean).join(" · "))}</small></div>${b.result?`<span class="chip ${b.result==="Win"?"W":"L"}">${esc(b.result)}</span>`:""}<em>${esc(b.points||"")}</em></div>`).join("")}</div>`:"";
+  $("#view").innerHTML=head("Dashboard",`Welcome back, ${esc(name)}`,has?`${B.length} round${B.length>1?"s":""} across ${tours} tournament${tours>1?"s":""}.`:"Import your first tournament to see your record, patterns and judges here.")+nudge()+
+  `<div class="acts" style="margin:0 0 14px"><button class="btn" data-go="imp" type="button">Import a tournament</button><button class="btn ghost" data-go="add" type="button">Add one ballot</button></div>`+setup+tiles+focus+prep+recent+
+  `<p style="text-align:center;margin:22px 0 0"><button class="lnk" data-go="welcome" type="button">See the home page</button></p>`;
+  $("#view").querySelectorAll("[data-go]").forEach(b=>b.onclick=()=>go(b.dataset.go));
+  const dj=$("#dj"),out=$("#djr");
+  const show=()=>{
+    const v=dj.value.trim();$("#dja").href=tabUrl(flipName(v));out.innerHTML="";if(v.length<2)return;
+    let k=jk(v),l=B.filter(b=>jk(b.judge)===k);
+    if(!l.length&&k.length>=3){const c=names.filter(n=>jk(n).includes(k));if(c.length===1){k=jk(c[0]);l=B.filter(b=>jk(b.judge)===k)}}
+    if(!l.length){out.innerHTML=`<p class="hint" style="margin:12px 0 0">No rounds with them yet. Open their paradigm on Tabroom to see what they like.</p>`;return}
+    $("#dja").href=tabUrl(flipName(l[0].judge));
+    const r=rec(l),t=judgeType(l[0].judge)||"Unknown",par=J[k]&&J[k].paradigm?String(J[k].paradigm):"";
+    out.innerHTML=`<div class="dj"><div class="who2"><b>${esc(l[0].judge)}</b><span class="chip ty ${tc(t)}">${esc(t)}</span><span class="chip">${r.w}–${r.l} against them</span><span class="chip">avg ${avgPts(l)}</span></div>${prepCard(l)}${par?`<div class="lb">Their paradigm</div><div class="cm box">${esc(par.length>520?par.slice(0,520).trim()+"…":par)}</div>`:`<p class="hint">No paradigm saved for them yet.</p>`}</div>`;
+  };
+  dj.oninput=show;dj.onchange=show;
+}
+
 function vLog(){
   if(!B.length){$("#view").innerHTML=head("Ballots","Your ballots","Every round you have imported lives here.")+`<div class="pn empty"><b>No ballots yet</b>Paste a SpeechWire page on the Import tab and your rounds show up here.<br><button class="btn" id="g1">Import a tournament</button></div>`;$("#g1").onclick=()=>go("imp");return}
   const q=filter.toLowerCase();
-  const L=B.filter(b=>(!q||JSON.stringify(b).toLowerCase().includes(q))&&(rf==="all"||(rf==="W"?b.result==="Win":b.result==="Loss")));
+  const jtOf=b=>b.jtype||judgeType(b.judge)||"Unknown",L=B.filter(b=>(!q||JSON.stringify(b).toLowerCase().includes(q))&&(rf==="all"||(rf==="W"?b.result==="Win":b.result==="Loss"))&&(jf==="all"||jtOf(b)===jf)&&(sf==="all"||b.side===sf));
+  const jts=JT.filter(t=>B.some(b=>jtOf(b)===t)),sds=["Aff/Pro","Neg/Con"].filter(t=>B.some(b=>b.side===t));
   const groups={};L.forEach(b=>{const k=b.tournament||"Untitled";(groups[k]=groups[k]||[]).push(b)});
   const order=Object.keys(groups).sort((a,b)=>Math.max(...groups[b].map(x=>x.ts))-Math.max(...groups[a].map(x=>x.ts)));
   const card=b=>{
@@ -1279,8 +1327,11 @@ function vLog(){
     <div class="acts" style="margin-top:14px"><button class="btn sm ghost danger" data-d="${esc(b.id)}">Delete</button></div></div></details>`};
   $("#view").innerHTML=head("Ballots","Your ballots",`${B.length} rounds across ${new Set(B.map(b=>b.tournament)).size} tournament${new Set(B.map(b=>b.tournament)).size>1?"s":""}. Tap a round to read the comments.`)+nudge()+
   `<div class="tools"><input id="f" type="search" placeholder="Search judges, comments, tournaments" aria-label="Search ballots" value="${esc(filter)}"><div class="chips">${[["all","All"],["W","Wins"],["L","Losses"]].map(([k,l])=>`<button data-rf="${k}" class="${rf===k?"on":""}">${l}</button>`).join("")}</div><button class="btn sm ghost" id="exp" type="button" title="Download all your ballots as a spreadsheet file">Export CSV</button></div>`+
+  (jts.length>1||sds.length>1?`<div class="chips wrap" style="margin:-4px 0 14px">${jts.length>1?[["all","Any judge"],...jts.map(t=>[t,t])].map(([k,l])=>`<button data-jf="${esc(k)}" class="${jf===k?"on":""}">${esc(l)}</button>`).join(""):""}${sds.length>1?[["all","Any side"],["Aff/Pro","Aff"],["Neg/Con","Neg"]].map(([k,l])=>`<button data-sf="${k}" class="${sf===k?"on":""}">${l}</button>`).join(""):""}</div>`:"")+
   (order.length?order.map(k=>{const r=rec(groups[k]);return `<div class="tg"><h3>${esc(k)}</h3><span>${r.w}W–${r.l}L · ${groups[k].length} rounds</span></div>`+groups[k].sort((a,b)=>a.ts-b.ts).map(card).join("")}).join(""):`<div class="pn empty"><b>Nothing matches</b>Try a different search or filter.</div>`);
   $("#exp").onclick=exportCsv;
+  $("#view").querySelectorAll("[data-jf]").forEach(b=>b.onclick=()=>{jf=b.dataset.jf;vLog()});
+  $("#view").querySelectorAll("[data-sf]").forEach(b=>b.onclick=()=>{sf=b.dataset.sf;vLog()});
   const f=$("#f");f.oninput=()=>{filter=f.value;const p=f.selectionStart;vLog();const n=$("#f");n.focus();n.setSelectionRange(p,p)};
   $("#view").querySelectorAll("[data-rf]").forEach(b=>b.onclick=()=>{rf=b.dataset.rf;vLog()});
   $("#view").querySelectorAll("details.bl").forEach(d=>d.addEventListener("toggle",()=>{d.open?OPEN.add(d.dataset.id):OPEN.delete(d.dataset.id)}));
@@ -1290,13 +1341,16 @@ function vLog(){
 }
 function vJudges(){
   const m={};B.forEach(b=>{const k=jk(b.judge)||"unknown";(m[k]=m[k]||[]).push(b)});
-  const keys=Object.keys(m).sort((a,b)=>m[b].length-m[a].length);
-  $("#view").innerHTML=head("Judges","Judges and paradigms","Every judge you have had, their record in front of you, and their Tabroom paradigm.")+connPanel()+
+  const wr=k=>{const r=rec(m[k]);return r.n?r.w/r.n:-1},all0=Object.keys(m),qq=jq.trim().toLowerCase();
+  const keys=all0.filter(k=>!qq||String(m[k][0].judge||"").toLowerCase().includes(qq)).sort(js==="w"?(a,b)=>wr(b)-wr(a)||m[b].length-m[a].length:js==="a"?(a,b)=>String(m[a][0].judge||"").localeCompare(String(m[b][0].judge||"")):(a,b)=>m[b].length-m[a].length);
+  $("#view").innerHTML=head("Judges","Judges and paradigms","Every judge you have had, your record in front of them, and their Tabroom paradigm.")+connPanel()+
+  (all0.length>=3?`<div class="tools"><input id="jq" type="search" placeholder="Search judges" aria-label="Search judges" value="${esc(jq)}"><select id="js" aria-label="Sort judges" style="flex:0 0 auto;width:auto"><option value="n"${js==="n"?" selected":""}>Most ballots</option><option value="w"${js==="w"?" selected":""}>Best win rate</option><option value="a"${js==="a"?" selected":""}>A to Z</option></select></div>`:"")+
   (keys.length?keys.map(k=>{const l=m[k],r=rec(l),t=judgeType(l[0].judge)||"Unknown",id="j:"+k;
     return `<details class="bl jc" data-id="${esc(id)}"${OPEN.has(id)?" open":""}><summary><div class="who"><b>${esc(l[0].judge||"Unknown")}</b><small><span class="chip ty ${tc(t)}">${esc(t)}</span>${J[k]&&J[k].paradigm?`<span class="chip W">Paradigm saved</span>`:""}</small></div>
     <div class="stat"><b>${r.w}–${r.l}</b> · ${pct(r)}<br>${l.length} ballot${l.length>1?"s":""} · avg ${avgPts(l)}</div></summary>
-    <div class="bd"><div class="jx"><div><label for="jt-${esc(k)}">Judge type</label><select id="jt-${esc(k)}" data-j="${esc(k)}">${opts(JT,t)}</select></div><div><div class="lb">Win rate</div><div class="track"><i style="width:${r.n?100*r.w/r.n:0}%"></i></div></div></div>${prepCard(l)}${pblock(k,l[0].judge)}</div></details>`}).join(""):`<div class="pn empty"><b>No judges yet</b>Import a tournament and your judges appear here.<br><button class="btn" id="g1">Import a tournament</button></div>`);
+    <div class="bd"><div class="jx"><div><label for="jt-${esc(k)}">Judge type</label><select id="jt-${esc(k)}" data-j="${esc(k)}">${opts(JT,t)}</select></div><div><div class="lb">Win rate</div><div class="track"><i style="width:${r.n?100*r.w/r.n:0}%"></i></div></div></div>${prepCard(l)}${pblock(k,l[0].judge)}</div></details>`}).join(""):all0.length?`<div class="pn empty"><b>No judge matches</b>Try a different name.</div>`:`<div class="pn empty"><b>No judges yet</b>Import a tournament and your judges appear here.<br><button class="btn" id="g1">Import a tournament</button></div>`);
   const g1=$("#g1");if(g1)g1.onclick=()=>go("imp");
+  {const q=$("#jq");if(q){q.oninput=()=>{jq=q.value;const p=q.selectionStart;vJudges();const n=$("#jq");n.focus();n.setSelectionRange(p,p)};$("#js").onchange=e=>{js=e.target.value;vJudges()}}}
   bindPar();
   $("#view").querySelectorAll("details.bl").forEach(d=>d.addEventListener("toggle",()=>{d.open?OPEN.add(d.dataset.id):OPEN.delete(d.dataset.id)}));
   $("#view").querySelectorAll("select[data-j]").forEach(s=>s.onchange=async()=>{
