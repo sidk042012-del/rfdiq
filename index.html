@@ -4,6 +4,8 @@
 <title>RFDIQ</title>
 <script>try{var t=localStorage.getItem("rfdiq_theme");if(t==="light"||t==="dark")document.documentElement.setAttribute("data-theme",t)}catch(e){}</script>
 <meta name="description" content="RFDIQ turns your SpeechWire ballots into judge records, paradigms and comment insights for speech and debate competitors.">
+<meta property="og:title" content="RFDIQ">
+<meta property="og:description" content="RFDIQ turns your SpeechWire ballots into judge records, paradigms and comment insights for speech and debate competitors.">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@500;600&family=Space+Grotesk:wght@500;600;700&display=swap">
 <style>
 /* Concept: a dark control-room console. Glass panels over a faint grid, cyan to violet signal color,
@@ -160,6 +162,21 @@ details.jc>summary{grid-template-columns:minmax(0,1fr) auto 14px}
 @media(max-width:480px){.brow,.bh{grid-template-columns:78px minmax(0,1fr) 78px 36px;gap:8px}}
 .words{display:flex;flex-wrap:wrap;gap:7px;margin-top:10px}
 .insight{font-size:14px;color:var(--tx);border:1px solid color-mix(in srgb,var(--ac) 35%,transparent);background:color-mix(in srgb,var(--ac) 7%,transparent);border-radius:14px;padding:12px 14px;margin-bottom:14px}
+.sumwrap{border-color:var(--line2);background:radial-gradient(500px 260px at 100% 0,var(--glow),transparent 70%),linear-gradient(180deg,var(--panel2),var(--panel))}
+.sumlead{font-size:14.5px;color:var(--tx);line-height:1.6;margin:4px 0 14px}
+.sumcols{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-bottom:16px}
+@media(max-width:640px){.sumcols{grid-template-columns:minmax(0,1fr)}}
+.sumbox{border:1px solid var(--line);border-radius:12px;padding:12px 14px;background:var(--bg2)}
+.sumbox .lb{margin-top:0}
+.sumbox p{margin:4px 0 0;font-size:13.5px;color:var(--mu);line-height:1.55}
+.sumbox p b{color:var(--tx)}
+.actlist{list-style:none;margin:10px 0 0;padding:0;display:grid;gap:10px}
+.actitem{display:flex;gap:12px;align-items:flex-start;border:1px solid var(--line);border-radius:12px;padding:12px 14px;background:var(--bg2)}
+.actitem .num{flex:none;width:26px;height:26px;border-radius:8px;display:grid;place-items:center;font:700 12px var(--fm);color:var(--on-ac);background:linear-gradient(135deg,var(--ac),var(--ac2));margin-top:2px}
+.actitem .body{flex:1;min-width:0}
+.actitem .top{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:4px}
+.actitem .top b{font:600 14.5px var(--fd);color:var(--tx)}
+.actitem p{margin:0;font-size:13.5px;color:var(--mu);line-height:1.55}
 #toast{position:fixed;left:50%;bottom:24px;transform:translate(-50%,20px);z-index:60;opacity:0;pointer-events:none;transition:.2s;background:var(--panel2);border:1px solid var(--ac);color:var(--tx);padding:10px 16px;border-radius:12px;font-size:13px;max-width:calc(100vw - 32px);box-shadow:0 10px 40px -10px var(--ac)}
 #toast.on{opacity:1;transform:translate(-50%,0)}
 @media(max-width:719px){#toast{bottom:calc(86px + env(safe-area-inset-bottom,0px))}}
@@ -615,18 +632,132 @@ function parseAll(t){
 
 /* ---------- RFD decoder: themes ---------- */
 const TH=[
- {k:"pace",n:"Pace",re:/\b(too fast|fast|slow(?:er| down)?|speed|pace|pacing|rapid(?:-fire)?|rushed|spread(?:ing)?|quick(?:ly)?)\b/gi},
- {k:"evid",n:"Evidence",re:/\b(evidence|cards?|sources?|stud(?:y|ies)|statistics?|stats|data|examples?|numbers|research(?:ed)?|cite[sd]?|quantitative)\b/gi},
- {k:"deliv",n:"Delivery",re:/\b(eye contact|body language|tone|volume|gestures?|posture|fidget\w*|voice|confidence|confident|poise|energy|engaging|presence)\b/gi},
- {k:"clar",n:"Clarity",re:/\b(clear(?:ly)?|unclear|understand|jumbled|mishaps?|stutter\w*|articulat\w+|enunciat\w+|hard to follow|confusing|concise)\b/gi},
- {k:"strat",n:"Strategy",re:/\b(framework|value|criterion|contentions?|impacts?|weigh(?:ing)?|dropped?|concede[sd]?|burden|clash|strategy|prioriti[sz]e|crit)\b/gi},
+ {k:"pace",n:"Pace",re:/\b(too fast|fast|slow(?:er| down|ly)?|speed(?:ing)?|pace|pacing|rapid(?:-fire)?|rush(?:ed|ing)?|spread(?:ing)?|quick(?:ly)?)\b/gi},
+ {k:"evid",n:"Evidence",re:/\b(evidence|cards?|sources?|stud(?:y|ies)|statistics?|stats|data|examples?|numbers|research(?:ed)?|cit(?:e[sd]?|ations?)|quantitative|empirics?|warrants?)\b/gi},
+ {k:"deliv",n:"Delivery",re:/\b(deliver(?:y|ed)?|eye contact|body language|tone|volume|gestures?|posture|fidget\w*|voice|confidence|confidently|confident|poise|poised|energy|engaging|presence|monotone|loud(?:er)?|quiet(?:er)?|inaudible|projection|project(?:ing)?|nervous\w*|stiff)\b/gi},
+ {k:"clar",n:"Clarity",re:/\b(clear(?:ly|er|est)?|clarity|unclear|understand(?:able)?|jumbled|mishaps?|stutter\w*|stumble\w*|articulat\w+|enunciat\w+|hard to follow|easy to follow|confusing|muddled|concise|coherent|mumbl\w*)\b/gi},
+ {k:"strat",n:"Strategy",re:/\b(framework|value|criterion|contentions?|impacts?|weigh(?:ing)?|dropped?|concede[sd]?|burden|clash|strategy|prioriti[sz]e|crit|kritik|theory|turns?|extensions?|extend\w*|voters?)\b/gi},
  {k:"cx",n:"Cross-ex",re:/\b(cross-?ex(?:amination)?|cx|cross-?fire|crossfire|questions?|cut(?:ting)? (?:off|him|her|them)|interrupt\w*)\b/gi},
- {k:"reb",n:"Rebuttal",re:/\b(rebuttals?|rebut\w*|refut\w+|respon(?:se|d|ded)s?|1ar|2ar|1nc|2nr|counter\w*)\b/gi},
- {k:"struct",n:"Structure",re:/\b(structure|organi[sz]\w+|roadmap|signpost\w*|transitions?|intro(?:duction)?|hook|conclusion|ending|opening)\b/gi}
+ {k:"reb",n:"Rebuttal",re:/\b(rebuttals?|rebut\w*|refut\w+|respon(?:se|d|ded)s?|1ar|2ar|1nc|2nr|2ac|2nc|1nr|counter\w*|frontline\w*|summary|final focus)\b/gi},
+ {k:"struct",n:"Structure",re:/\b(structure|organi[sz]\w+|disorgani[sz]\w+|roadmap|signpost\w*|transitions?|intro(?:duction)?|hook|conclusion|ending|opening|time management)\b/gi}
 ];
-const FIX=/\b(but|however|should|need(?:s|ed)?|watch|slow down|lack(?:ed|s|ing)?|did not|didn'?t|not enough|too\b|could|would have|improve\w*|work on|struggl\w+|hard to|difficult|unable|diluted|missed|surface-level|jumbled|mishaps?|cut off|forgot|shallow)/i;
-const PRAISE=/\b(good|great|strong|clear(?:ly)?|excellent|well|love[sd]?|solid|nice|impressive|awesome|amazing|helpful|compelling|effective|enjoyed|really|stood out|best|smooth|sold)\b/i;
-function toneOf(s){if(FIX.test(s))return "f";if(PRAISE.test(s))return "p";return "n"}
+const NEG_SET=new Set(["not","no","never","neither","nor","hardly","barely","scarcely","without","lack","lacks","lacked","lacking","missing","miss","missed","fail","fails","failed","failing","unable","stop","stopped","avoid","avoided","don","didn","wasn","weren","isn","aren","wouldn","couldn","shouldn","won","can","haven","hasn","hadn","cannot","nothing","none","zero"]);
+const POS_WORDS=new Set(["good","great","strong","stronger","strongest","clear","clearly","clearer","clearest","excellent","solid","nice","impressive","awesome","amazing","fantastic","wonderful","phenomenal","outstanding","superb","brilliant","helpful","helped","helps","compelling","effective","effectively","persuasive","convincing","confident","confidently","poised","poise","engaging","smooth","smoothly","polished","clean","cleanly","sharp","crisp","articulate","articulated","fluent","organized","structured","concise","thorough","detailed","insightful","thoughtful","creative","smart","clever","natural","conversational","controlled","commanding","enjoyed","loved","love","loves","appreciate","appreciated","liked","standout","best","favorite","wonderfully","nicely","persuasively","respectful","polite"]);
+const NEG_WORDS=new Set(["bad","wrong","flawed","problematic","subpar","mediocre","underwhelming","poor","poorly","weak","weaker","weakest","unclear","confusing","confused","confuse","rushed","rush","rushing","jumbled","muddled","mishap","mishaps","stutter","stuttered","stuttering","stumble","stumbled","stumbling","monotone","choppy","disorganized","unorganized","unprepared","underdeveloped","unsupported","unsubstantiated","unconvincing","unresponsive","unhelpful","shallow","vague","repetitive","redundant","quiet","inaudible","mumbled","mumbling","nervous","fidget","fidgeting","fidgeted","hesitant","dropped","drop","drops","conceded","concede","ignored","ignore","overlooked","missed","miss","forgot","forget","struggle","struggled","struggling","struggles","difficult","interrupt","interrupted","interrupting","rude","aggressive","evasive","dodged","diluted","incomplete","inconsistent","contradicted","contradictory","rambling","scattered","insufficient","unnecessary","awkward","sloppy","flat","unfocused"]);
+function clausesOf(s){
+  const str=String(s||""),cuts=[];
+  for(const m of str.matchAll(/[;—–]+|\s+-\s+/g))cuts.push({a:m.index,b:m.index+m[0].length});
+  for(const m of str.matchAll(/,\s*(?=(?:but|however|though|although|yet|whereas|except|while|and|so|not|minus|just not)\b)/gi)){
+    const before=str.slice(0,m.index).toLowerCase();
+    if(/\bnot only\b/.test(before)&&/^,\s*but\b/i.test(str.slice(m.index)))continue;
+    if(/^,\s*(?:however|though)\s*,/i.test(str.slice(m.index))&&before.trim().split(/\s+/).length<=4)continue;
+    cuts.push({a:m.index,b:m.index+m[0].length});
+  }
+  for(const m of str.matchAll(/\s+(?=(?:but|however|although|though|yet|whereas)\b)/gi)){
+    const before=str.slice(0,m.index).toLowerCase();
+    if(/\bnot only\b/.test(before)&&/^\s+but\b/i.test(str.slice(m.index)))continue;
+    if(/^\s+(?:however|though)\s*,/i.test(str.slice(m.index))&&before.trim().split(/\s+/).length<=4)continue;
+    cuts.push({a:m.index,b:m.index+m[0].length});
+  }
+  const lead=str.match(/^\s*(?:although|though|even though|while)\b[^,]+,/i);
+  if(lead)cuts.push({a:lead[0].length-1,b:lead[0].length});
+  cuts.sort((x,y)=>x.a-y.a);
+  const out=[];let pos=0;
+  for(const c of cuts){
+    if(c.a<pos)continue;
+    const t=str.slice(pos,c.a).trim();
+    if(t)out.push({text:t,a:pos,b:c.a});
+    pos=c.b;
+  }
+  const tail=str.slice(pos).trim();
+  if(tail)out.push({text:tail,a:pos,b:str.length});
+  return out.length?out:[{text:str,a:0,b:str.length}];
+}
+function scoreClause(raw){
+  let s=String(raw||"").toLowerCase();
+  s=s.replace(/\bwell[- ]being\b/g," ").replace(/\bnot only\b/g," ").replace(/\bfar from\b/g," not ");
+  let score=0;
+  const posPatterns=[
+    /\bno need to\b[^,.!;]*/g,
+    /\b(?:don.?t|do not|didn.?t|did not) need to\b[^,.!;]*/g,
+    /\b(?:couldn.?t|could not|wouldn.?t|would not) (?:be|have been|ask for) (?:better|clearer|stronger|more|happier)\b[^,.!;]*/g,
+    /\b(?:didn.?t|did not|never|without) (?:miss|drop|struggle|rush|stumble|stutter|fidget|interrupt|cut off)\w*\b/g,
+    /\beasy to (?:follow|flow|understand|listen to)\b/g,
+    /\b(?:i|we|anyone) could (?:clearly )?(?:follow|understand|tell|see)\b/g,
+    /\b(?:fun|great|enjoyed|engaging|nice) (?:to watch|watching)\b/g,
+    /\b(?:worked|working) hard\b|\bhard work\b/g,
+    /\b(?:spot on|on point|nailed it|crushed it|crystal clear|top notch|stood out|best part|favorite part)\b/g,
+    /\bwell[- ](?:done|spoken|organized|structured|researched|paced|explained|articulated|supported|delivered|argued|reasoned|prepared|written)\b/g,
+    /\b(?:did|spoke|argued|handled|explained|delivered|organized|structured|researched|paced) (?:very |really |super |pretty )?well\b/g,
+    /\b(?:opponent.?s?|other (?:team|side|speaker)) (?:dropped|missed|conceded|struggled|rushed)\b/g,
+    /\b(?:much|way|even|got|did) better\b/g
+  ];
+  for(const re of posPatterns)s=s.replace(re,()=>{score+=2.5;return " __POS__ "});
+  const negPatterns=[
+    /\bnot (?:a |the )?(?:very |really )?(?:good|great|strong|clear|clearly|clearer|solid|nice|effective|confident|helpful|compelling|smooth|organized|structured|concise|best|well)\b/g,
+    /\b(?:should|need(?:s|ed)? to|have to|must|ought to|try to|remember to|make sure (?:to|you)|be sure to|work on|focus on|watch(?: out for)?|keep an eye on|be careful (?:with|of|not to)|avoid|stop)\b[^,.!;]*/g,
+    /\b(?:don.?t|do not) (?:rush|spread|drop|forget|miss|fidget|interrupt|cut off|read|rely|go too|speak too|talk too|be too)\b[^,.!;]*/g,
+    /\b(?:never|didn.?t|did not|failed to|forgot to) (?:respond|reply|answer|address|extend|weigh|signpost|roadmap|clash|cite|refute|rebut|explain|justify|back up|support)\w*\b/g,
+    /\b(?:didn.?t|did not|don.?t|do not) have enough\b|\b(?:not nearly|hardly|barely) enough\b/g,
+    /\b(?:could(?:n.?t| not)|impossible to|unable to) (?:follow|understand|hear|catch|flow)\b/g,
+    /\b(?:would (?:have )?(?:liked|loved|preferred|been better|helped)|wish (?:you|there|it)|hope to see|could (?:have|use|be)|might want to|may want to|next time|going forward)\b[^,.!;]*/g,
+    /\b(?:be|speak|talk|go|read|make (?:it|them|this|your [^,.!;]+)) (?:a bit |a little |much )?(?:more |less )?(?:clearer|slower|louder|more slowly|more clearly|more concise)\b/g,
+    /\bspeak up\b|\bproject (?:more|your voice)\b/g,
+    /\b(?:weigh|bring up|address|respond|introduce|start|do) (?:it|that|this|them|your [^,.!;]+) (?:earlier|sooner|later|faster)\b/g,
+    /\b(?:needs?|wants?|lacks?|missing|use|give|add|bring|have) (?:a bit |a little |much )?(?:more|less|fewer|better|clearer|stronger|deeper)\b[^,.!;]*/g,
+    /\b(?:more (?:eye contact|evidence|cards?|sources?|analysis|weighing|impacts?|clash|signposting|roadmapping|transitions?|confidence|energy|volume|structure|responses?|rebuttal|explanation|clarity)|less (?:speed|spreading|reading|jargon|fidgeting|repetition|aggression)|fewer cards)\b/g,
+    /\btoo (?:fast|quick|quiet|soft|loud|rushed|brief|short|long|vague|general|repetitive|aggressive|passive|reliant|much|many|slow)\b/g,
+    /\b(?:slow(?:er| down)|speeding|not enough|hard to (?:follow|hear|understand|catch|flow)|difficult to (?:follow|hear|understand|catch|flow)|cut(?:ting)? (?:off|him|her|them)|ran out of time|over time|all over the place|fell flat|lost (?:me|track|the flow|the round)|surface[- ]level|better (?:transitions|structure|weighing|evidence|pacing|organization|clarity|roadmap|responses?))\b/g
+  ];
+  for(const re of negPatterns){
+    s=s.replace(re,(m,off)=>{
+      const pre=s.slice(Math.max(0,off-36),off);
+      if(/\b(?:not|never|no|without|didn.?t|did not|wasn.?t|weren.?t|isn.?t|don.?t|do not|nothing)\s+(?:\w+\s+){0,2}$/i.test(pre)){score+=2.5;return " __POS__ "}
+      score-=2.5;return " __NEG__ ";
+    });
+  }
+  const toks=s.replace(/['\u2019]/g," ").match(/[a-z]+/g)||[];
+  for(let i=0;i<toks.length;i++){
+    const w=toks[i];
+    if(w==="well"&&(i===0||toks[i-1]==="as"))continue;
+    const isPos=POS_WORDS.has(w),isNeg=NEG_WORDS.has(w);
+    if(!isPos&&!isNeg)continue;
+    let neg=false,steps=0;
+    for(let j=i-1;j>=0&&steps<5;j--){
+      const prev=toks[j];
+      if(NEG_SET.has(prev)){neg=!neg;break}
+      if(POS_WORDS.has(prev)||NEG_WORDS.has(prev))break;
+      steps++;
+    }
+    if(isPos)score+=(neg?-2.5:2);else if(isNeg)score+=(neg?2:-2);
+  }
+  return score>0.4?"p":score<-0.4?"f":"n";
+}
+function clauseTones(s){
+  const cls=clausesOf(s).map(c=>({...c,tn:scoreClause(c.text)}));
+  for(let i=0;i<cls.length;i++){
+    const c=cls[i];
+    if(c.tn==="n"&&i>0){
+      const prev=cls[i-1].tn;
+      if(/^\s*(?:but\s+not|just\s+not|not|except(?:\s+for)?|minus|other\s+than)\b/i.test(c.text)){
+        if(/^\s*(?:except|minus|other\s+than)\b/i.test(c.text)&&prev==="f")c.tn="p";
+        else if(prev==="p")c.tn="f";
+        else if(/^\s*(?:just\s+)?not\b/i.test(c.text))c.tn="f";
+      }
+    }
+  }
+  return cls;
+}
+function toneOf(s){
+  const cls=clauseTones(s);
+  if(cls.length===1)return cls[0].tn;
+  let p=0,f=0;
+  for(const c of cls){if(c.tn==="p")p++;else if(c.tn==="f")f++;}
+  if(p>0&&f===0)return "p";
+  if(f>0&&p===0)return "f";
+  if(f>0&&p>0)return "f";
+  return "n";
+}
 function sentences(text){const out=[];String(text||"").split(/\n+/).forEach(l=>{l=l.trim();if(!l)return;(l.match(/[^.!?]+[.!?]*\s*/g)||[l]).forEach(s=>{s=s.trim().replace(/^[-•*]\s*/,"");if(s.length>2)out.push(s)})});return out}
 function marks(s){
   const R=[];
@@ -635,15 +766,44 @@ function marks(s){
   const keep=[];let end=-1;R.forEach(r=>{if(r.a>=end){keep.push(r);end=r.b}});return keep;
 }
 function themesIn(s){return [...new Set(marks(s).map(r=>r.k))]}
+function themeTonesIn(s){
+  const cls=clauseTones(s),sentTn=toneOf(s),acc=new Map();
+  for(const r of marks(s)){
+    const c=cls.find(x=>r.a>=x.a&&r.a<x.b)||cls[0];
+    const tn=c&&c.tn!=="n"?c.tn:sentTn;
+    if(!acc.has(r.k))acc.set(r.k,{p:0,f:0,n:0});
+    acc.get(r.k)[tn]++;
+  }
+  const out=new Map();
+  for(const[k,v]of acc)out.set(k,v.p>0&&v.f===0?"p":v.f>0?"f":"n");
+  return out;
+}
+function decodeUnits(text){
+  const out=[];
+  for(const s of sentences(text)){
+    const cls=clauseTones(s),hasP=cls.some(c=>c.tn==="p"),hasF=cls.some(c=>c.tn==="f");
+    if(cls.length>1&&hasP&&hasF){
+      let buf=[];
+      for(const c of cls){
+        if(!buf.length){buf.push(c);continue}
+        const bTn=(buf.find(x=>x.tn!=="n")||{}).tn||"n";
+        if(c.tn==="n"||bTn==="n"||c.tn===bTn)buf.push(c);
+        else{out.push({s:s.slice(buf[0].a,buf[buf.length-1].b).trim(),tn:bTn});buf=[c]}
+      }
+      if(buf.length)out.push({s:s.slice(buf[0].a).trim(),tn:(buf.find(x=>x.tn!=="n")||{}).tn||"n"});
+    }else out.push({s,tn:toneOf(s)});
+  }
+  return out;
+}
 function hl(s,off){
   let o="",i=0;marks(s).forEach(r=>{o+=esc(s.slice(i,r.a))+`<mark class="th-${r.k}${off&&off.has(r.k)?" dim":""}">${esc(s.slice(r.a,r.b))}</mark>`;i=r.b});
   return o+esc(s.slice(i));
 }
 function analyzeAll(){
   const M={};TH.forEach(t=>M[t.k]={k:t.k,n:t.n,p:0,f:0,n0:0,v:0,lines:[]});
-  B.forEach(b=>sentences(b.comments).forEach(s=>{
-    const ks=themesIn(s);if(!ks.length)return;const tn=toneOf(s);
-    ks.forEach(k=>{const m=M[k];m.v++;tn==="p"?m.p++:tn==="f"?m.f++:m.n0++;m.lines.push({s,tn,b})});
+  B.forEach(b=>sentences(b.comments||b.rfd).forEach(s=>{
+    const ts=themeTonesIn(s);if(!ts.size)return;
+    ts.forEach((tn,k)=>{const m=M[k];m.v++;tn==="p"?m.p++:tn==="f"?m.f++:m.n0++;m.lines.push({s,tn,b})});
   }));
   return TH.map(t=>M[t.k]);
 }
@@ -812,8 +972,8 @@ const SAMPLES=[
 ];
 const dec={text:SAMPLES[0],off:new Set(),i:0};
 function drawDec(){
-  const S=sentences(dec.text),cnt={};TH.forEach(t=>cnt[t.k]=0);let p=0,f=0,n=0;
-  const rows=S.map(s=>{const tn=toneOf(s);tn==="p"?p++:tn==="f"?f++:n++;themesIn(s).forEach(k=>cnt[k]++);return `<div class="dline"><i class="tdot ${tn}" title="${tn==="p"?"Praise":tn==="f"?"Something to fix":"Neutral"}"></i><div>${hl(s,dec.off)}</div></div>`});
+  const U=decodeUnits(dec.text),cnt={};TH.forEach(t=>cnt[t.k]=0);let p=0,f=0,n=0;
+  const rows=U.map(({s,tn})=>{tn==="p"?p++:tn==="f"?f++:n++;themesIn(s).forEach(k=>cnt[k]++);return `<div class="dline"><i class="tdot ${tn}" title="${tn==="p"?"Praise":tn==="f"?"Something to fix":"Neutral"}"></i><div>${hl(s,dec.off)}</div></div>`});
   $("#dout").innerHTML=`<div class="legend">${TH.map(t=>`<button class="chip th-${t.k}${dec.off.has(t.k)?" off":""}" data-th="${t.k}" aria-pressed="${!dec.off.has(t.k)}">${t.n} <em>${cnt[t.k]}</em></button>`).join("")}</div>
   <div class="tone"><div class="p"><b>${p}</b><span>Praise</span></div><div class="f"><b>${f}</b><span>To fix</span></div><div><b>${n}</b><span>Neutral</span></div></div>
   ${rows.length?rows.join(""):`<p class="hint">Paste some judge comments on the left and they are decoded here.</p>`}`;
@@ -887,7 +1047,7 @@ Comments:
   const ta=$("#dtx");ta.oninput=()=>{dec.text=ta.value;drawDec()};
   $("#d-next").onclick=()=>{dec.i=(dec.i+1)%SAMPLES.length;dec.text=SAMPLES[dec.i];ta.value=dec.text;drawDec()};
   $("#d-clr").onclick=()=>{dec.text="";ta.value="";drawDec()};
-  const dl=$("#d-last");if(dl)dl.onclick=()=>{const b=B.slice().sort((a,b)=>b.ts-a.ts)[0];dec.text=b.comments||"";ta.value=dec.text;drawDec()};
+  const dl=$("#d-last");if(dl)dl.onclick=()=>{const b=B.slice().sort((a,b)=>b.ts-a.ts)[0];dec.text=b.comments||b.rfd||"";ta.value=dec.text;drawDec()};
   const hi=$("#h-imp");if(hi)hi.onclick=()=>go("imp");
   const hg=$("#h-gs");if(hg)hg.onclick=()=>go("start");
   $("#h-gs2").onclick=()=>go(P?"imp":"start");
@@ -1225,7 +1385,7 @@ function vAdd(){
 const byTime=l=>l.slice().sort((a,b)=>(a.ts||0)-(b.ts||0));
 function themeCounts(list){
   const M={};TH.forEach(t=>M[t.k]={k:t.k,n:t.n,f:0,p:0,v:0});
-  list.forEach(b=>sentences(b.comments).forEach(x=>{const tn=toneOf(x);themesIn(x).forEach(k=>{const m=M[k];m.v++;if(tn==="f")m.f++;else if(tn==="p")m.p++})}));
+  list.forEach(b=>sentences(b.comments||b.rfd).forEach(x=>{themeTonesIn(x).forEach((tn,k)=>{const m=M[k];m.v++;if(tn==="f")m.f++;else if(tn==="p")m.p++})}));
   return TH.map(t=>M[t.k]);
 }
 function ptsChart(){
@@ -1361,6 +1521,132 @@ function vJudges(){
 
 const STOP=new Set("the a an and or but to of in on for with is are was were be been it this that you your he she they their his her i we my our at as by from not no so if then than there here have has had do does did can could would should will just very more most also into out up about what which who how when where why all any some one two like make made good well much too them these those over only other such because while after before between".split(" "));
 
+function actionTipFor(a){
+  const txt=a.lines.filter(l=>l.tn==="f").map(l=>l.s).join(" ").toLowerCase();
+  if(a.k==="pace"){
+    if(/\b(too slow|slower start|pick up)\b/.test(txt)&&!/\b(fast|rush|spread|speed)\b/.test(txt))return "Keep a slightly brisker tempo in early speeches so you leave enough time for weighing.";
+    return "Slow down slightly on contention tags and key warrants, and pause briefly between points so judges can flow every argument.";
+  }
+  if(a.k==="evid"){
+    if(/\b(more|lack|missing|need|enough|unsupported|warrant)\b/.test(txt))return "Back up major claims with specific sources or data, and explain why each piece of evidence outweighs the other side.";
+    return "Tie every cited card or example directly to your core impact instead of leaving citations unexplained.";
+  }
+  if(a.k==="deliv"){
+    const tips=[];
+    if(/\b(eye contact|look up|reading)\b/.test(txt))tips.push("look up from your notes at the start and end of each point");
+    if(/\b(quiet|louder|volume|inaudible|speak up|project)\b/.test(txt))tips.push("project your voice to the back of the room");
+    if(/\b(monotone|energy|engaging|tone)\b/.test(txt))tips.push("vary your vocal emphasis on key voters");
+    if(/\b(fidget|posture|nervous|gestures?|stiff)\b/.test(txt))tips.push("keep your stance grounded and hands steady");
+    if(tips.length){const s=tips.slice(0,2).join(" and ");return s.charAt(0).toUpperCase()+s.slice(1)+".";}
+    return "Project clearly, maintain steady eye contact, and vary your tone on key voters.";
+  }
+  if(a.k==="clar"){
+    if(/\b(concise|word|rambling|mishap|jumbled|stutter|stumble)\b/.test(txt))return "Distill each argument into one crisp headline sentence before expanding, and avoid rushing through tricky phrasing.";
+    return "Articulate taglines cleanly, avoid cramming extra points at the end of speeches, and make every takeaway plain.";
+  }
+  if(a.k==="strat"){
+    const tips=[];
+    if(/\b(weigh|impact|earlier)\b/.test(txt))tips.push("dedicate the final 30–45 seconds of your rebuttal to explicit impact weighing (magnitude, probability, timeframe)");
+    if(/\b(drop|conced|miss|ignore)\b/.test(txt))tips.push("check off every opponent contention and turn on your flow so nothing gets dropped");
+    if(/\b(framework|value|criterion|burden)\b/.test(txt))tips.push("state your framework upfront and link each contention directly back to it");
+    if(tips.length){const s=tips.slice(0,2).join(", and ");return s.charAt(0).toUpperCase()+s.slice(1)+".";}
+    return "Prioritize your strongest offense, compare impacts directly, and make your path to the ballot unmistakable.";
+  }
+  if(a.k==="cx"){
+    if(/\b(cut|interrupt|rude|aggressive)\b/.test(txt))return "Avoid talking over your opponent—calm, pointed questions land much better with judges.";
+    return "Ask shorter, targeted questions designed to set up an argument you will extend in your next speech.";
+  }
+  if(a.k==="reb")return "Answer opponent pushes down the flow in order and carry your strongest offense cleanly into your final speech.";
+  if(a.k==="struct"){
+    if(/\b(roadmap|signpost|transition)\b/.test(txt))return "Give a quick off-time roadmap before starting and signpost every transition out loud so judges can follow along.";
+    if(/\b(time|ran out|over time)\b/.test(txt))return "Set clear time checkpoints for each part of your speech so you finish your final voters before time expires.";
+    return "Organize speeches around clear numbered points with explicit signposts and a crisp wrap-up.";
+  }
+  return "Review your recent ballot notes on this area before your next tournament.";
+}
+function judgeAdaptTip(type){
+  const t=String(type||"");
+  if(t==="Lay"||t==="Parent")return "Cut debate jargon, speak at a conversational pace, tell a clear story, and explain why impacts matter in everyday terms.";
+  if(t==="Flow")return "Keep tight signposting, orderly line-by-line coverage, and explicit impact comparison.";
+  if(t==="Tech")return "Focus on complete line-by-line responses, clean extensions, framework precision, and clear voter framing.";
+  if(t==="Coach/Experienced")return "Sharpen warrant comparison, frontlines, and clean crystallization in your final speeches.";
+  return "Check judge paradigms ahead of rounds and adapt your speed and framing to what they reward.";
+}
+function insightsSummaryHtml(A,all,types,sides){
+  const tours=new Set(B.map(b=>b.tournament||"Untitled")).size;
+  const pts=byTime(B).map(b=>parseFloat(b.points)).filter(x=>!isNaN(x));
+  const avg=pts.length?(pts.reduce((a,b)=>a+b,0)/pts.length):null;
+  let ptNote="";
+  if(pts.length>=6){
+    const h=Math.floor(pts.length/2),a=pts.slice(0,h).reduce((q,n)=>q+n,0)/h,b2=pts.slice(h).reduce((q,n)=>q+n,0)/(pts.length-h),d=b2-a;
+    ptNote=Math.abs(d)<.15?`Speaker points are holding steady around <b>${avg.toFixed(1)}</b>.`:`Speaker points are trending <b>${d>0?"up":"down"}</b> (${a.toFixed(1)} → ${b2.toFixed(1)}).`;
+  }else if(avg!==null){
+    ptNote=`Average speaker score is <b>${avg.toFixed(1)}</b> across ${pts.length} round${pts.length===1?"":"s"}.`;
+  }
+  const rankedJ=types.filter(x=>x.r.n>=2&&x.k!=="Unknown").sort((a,b)=>b.r.w/b.r.n-a.r.w/a.r.n);
+  const sideDec=sides.filter(x=>x.r.n>=2);
+  let leadParts=[`Across <b>${B.length} ballot${B.length===1?"":"s"}</b>${tours?` from <b>${tours} tournament${tours===1?"":"s"}</b>`:""},`];
+  if(all.n)leadParts.push(`your record is <b>${all.w}–${all.l} (${pct(all)})</b>${avg!==null?` with a <b>${avg.toFixed(1)}</b> speaker-point average`:""}.`);
+  else leadParts.push(`${avg!==null?`your speaker-point average is <b>${avg.toFixed(1)}</b>.`:"keep adding results to track your win rate."}`);
+  if(rankedJ.length>1)leadParts.push(`You perform best in front of <b>${esc(rankedJ[0].k)}</b> judges (${rankedJ[0].r.w}–${rankedJ[0].r.l}) and face your toughest rounds with <b>${esc(rankedJ[rankedJ.length-1].k)}</b> judges (${rankedJ[rankedJ.length-1].r.w}–${rankedJ[rankedJ.length-1].r.l}).`);
+  if(sideDec.length===2){
+    const s0=sideDec[0],s1=sideDec[1],r0=s0.r.w/s0.r.n,r1=s1.r.w/s1.r.n;
+    if(Math.abs(r0-r1)>=0.1){
+      const hi=r0>r1?s0:s1,lo=r0>r1?s1:s0;
+      leadParts.push(`Your <b>${esc(hi.k)}</b> record (${pct(hi.r)}) is noticeably stronger than <b>${esc(lo.k)}</b> (${pct(lo.r)}).`);
+    }
+  }
+  const strengths=A.filter(a=>a.p>0&&a.p>=a.f).sort((a,b)=>(b.p-b.f)-(a.p-a.f)||b.p-a.p).slice(0,3);
+  const rising=new Set(),fading=new Set();
+  if(B.length>=6){
+    const L=byTime(B),h=Math.floor(L.length/2),e=themeCounts(L.slice(0,h)),r=themeCounts(L.slice(h)),nr=L.length-h;
+    TH.forEach((t,i)=>{const d=r[i].f/nr-e[i].f/h;if(d>=.25)rising.add(t.k);else if(d<=-.25)fading.add(t.k)});
+  }
+  const strengthText=strengths.length
+    ?`Judges most often praise your ${strengths.map(a=>`<b>${esc(a.n)}</b> (${a.p} good${a.f?`, ${a.f} fix`:""})`).join(" and ")}.`
+    :"Not enough positive comment themes decoded yet—import more ballots to surface your top strengths.";
+  let trendText=ptNote||"Add more rounds with speaker points to track your scoring trend.";
+  if(fading.size)trendText+=` Fix notes on <b>${[...fading].map(k=>esc(TH.find(t=>t.k===k).n)).join(", ")}</b> are coming up less often.`;
+  else if(rising.size)trendText+=` Fix notes on <b>${[...rising].map(k=>esc(TH.find(t=>t.k===k).n)).join(", ")}</b> are coming up more recently.`;
+
+  const actions=[];
+  A.filter(a=>a.f>0).sort((a,b)=>(b.f*(rising.has(b.k)?1.5:1))-(a.f*(rising.has(a.k)?1.5:1))||b.f-a.f).slice(0,3).forEach(a=>{
+    actions.push({
+      chip:`<span class="chip ty th-${a.k}">${esc(a.n)}</span>${rising.has(a.k)?` <span class="chip L">Trending up</span>`:""}`,
+      title:`Address ${a.n.toLowerCase()} feedback (${a.f} fix note${a.f===1?"":"s"})`,
+      tip:actionTipFor(a)
+    });
+  });
+  if(rankedJ.length>1){
+    const best=rankedJ[0],worst=rankedJ[rankedJ.length-1],bw=best.r.w/best.r.n,ww=worst.r.w/worst.r.n;
+    if(ww<=0.45&&bw-ww>=0.15){
+      actions.push({
+        chip:`<span class="chip ty ${tc(worst.k)}">${esc(worst.k)} judges</span>`,
+        title:`Adapt to ${worst.k} judges (${worst.r.w}–${worst.r.l})`,
+        tip:judgeAdaptTip(worst.k)
+      });
+    }
+  }
+  if(sideDec.length===2&&actions.length<4){
+    const s0=sideDec[0],s1=sideDec[1],r0=s0.r.w/s0.r.n,r1=s1.r.w/s1.r.n;
+    if(Math.abs(r0-r1)>=0.2){
+      const lo=r0<r1?s0:s1,hi=r0<r1?s1:s0;
+      actions.push({
+        chip:`<span class="chip">${esc(lo.k)}</span>`,
+        title:`Close the gap on ${lo.k} (${lo.r.w}–${lo.r.l} vs ${hi.r.w}–${hi.r.l})`,
+        tip:`Review your ${lo.k} losses and drill responses to the arguments opponents use most often against your ${lo.k} case.`
+      });
+    }
+  }
+  const todoHtml=actions.length
+    ?`<ol class="actlist">${actions.slice(0,4).map((x,i)=>`<li class="actitem"><span class="num">${i+1}</span><div class="body"><div class="top"><b>${esc(x.title)}</b>${x.chip}</div><p>${esc(x.tip)}</p></div></li>`).join("")}</ol>`
+    :`<p class="hint" style="margin:6px 0 0">No recurring fix notes found yet. As you import more rounds, concrete priorities will appear here.</p>`;
+  return `<div class="pn sumwrap"><p class="eyebrow" style="margin-bottom:4px">Big picture</p><div class="tg" style="margin:0 0 6px"><h3>Season summary &amp; what to work on</h3><span>${B.length} round${B.length===1?"":"s"} analyzed</span></div>
+  <p class="sumlead">${leadParts.join(" ")}</p>
+  <div class="sumcols"><div class="sumbox"><div class="lb">What's working</div><p>${strengthText}</p></div><div class="sumbox"><div class="lb">Momentum</div><p>${trendText}</p></div></div>
+  <div class="lb" style="margin-top:4px">Clear things to work on next</div>${todoHtml}</div>`;
+}
+
 function vStats(){
   if(!B.length){$("#view").innerHTML=head("Insights","Insights","Win rates and patterns across all of your rounds.")+`<div class="pn empty"><b>Nothing to chart yet</b>Add ballots and your numbers show up here.<br><button class="btn" id="g1">Import a tournament</button></div>`;$("#g1").onclick=()=>go("imp");return}
   const by=(fn,keys)=>keys.map(k=>{const l=B.filter(b=>fn(b)===k);return{k,l,r:rec(l)}}).filter(x=>x.l.length);
@@ -1376,7 +1662,7 @@ function vStats(){
   $("#view").innerHTML=head("Insights","Insights","Win rates and patterns across all of your rounds.")+
   `<div class="tiles"><div class="tile hero"><div class="v">${all.w}–${all.l}</div><div class="k">Record</div></div><div class="tile"><div class="v">${pct(all)}</div><div class="k">Win rate</div></div><div class="tile"><div class="v">${avgPts(B)}</div><div class="k">Avg points</div></div><div class="tile"><div class="v">${B.length}</div><div class="k">Ballots</div></div></div>`+ins+prog+
   `<div class="pn"><div class="tg" style="margin:0 0 10px"><h3>Comment themes</h3><span>tap a theme to read the comments</span></div><div class="radwrap"><div>${radar(A)}</div><div><div class="rdo" id="rdo"><b>Tap a point</b><br><span style="color:var(--mu)">Each point is a theme. Further out means judges mention it more.</span></div></div></div></div>`+th+
-  sect("By judge type",types)+sect("By event",events)+(sides.length?sect("By side",sides):"");
+  sect("By judge type",types)+sect("By event",events)+(sides.length?sect("By side",sides):"")+insightsSummaryHtml(A,all,types,sides);
   bindRadar(A);pc.bind();
   $("#view").querySelectorAll("details.thr").forEach(d=>d.addEventListener("toggle",()=>{d.open?OPEN.add(d.dataset.id):OPEN.delete(d.dataset.id)}));
 }
