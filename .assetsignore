@@ -4,3 +4,12 @@ tabroom-worker.js
 wrangler.jsonc
 .assetsignore
 .git
+.gitignore
+.env
+.env.example
+node_modules
+package.json
+package-lock.json
+bun.lock
+server.js
+metadata.json
