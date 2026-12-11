@@ -123,7 +123,7 @@ a.lk{color:var(--ac);text-decoration:none;font-weight:500}a.lk:hover{text-decora
 .tgh[aria-expanded="false"] .cv{transform:rotate(-45deg);margin-bottom:0}
 .jump{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:0 0 6px}
 .jump button{font:600 12px var(--fb);padding:5px 12px;border-radius:99px;border:1px solid var(--line);background:none;color:var(--tx);cursor:pointer;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.jump button:hover{border-color:var(--ac)}
+.jump button:hover:not(:disabled){border-color:var(--ac)}.jump button:disabled{opacity:.4;cursor:default}
 .pgrp{border-left:2px solid var(--ac);margin:0 0 12px;padding-left:10px}
 .pgh{display:flex;justify-content:space-between;gap:10px;font:600 12px var(--fb);margin:2px 0 6px}.pgh span{font:500 11px var(--fm);color:var(--mu)}
 .pgrp details.bl{margin-bottom:6px}
@@ -1762,6 +1762,8 @@ function vLog(){
   const groups={};L.forEach(b=>{const k=tourName(b);(groups[k]=groups[k]||[]).push(b)});
   const tlOrd=TL.enabled?timelineTours():[],tlIdx=new Map(tlOrd.map((t,i)=>[t,i]));
   const order=Object.keys(groups).sort((a,b)=>TL.enabled?((tlIdx.get(b)??-1)-(tlIdx.get(a)??-1)):(Math.max(...groups[b].map(x=>x.ts))-Math.max(...groups[a].map(x=>x.ts))));
+  const gAll={};B.forEach(b=>{const k=tourName(b);(gAll[k]=gAll[k]||[]).push(b)});
+  const allT=Object.keys(gAll).sort((a,b)=>TL.enabled?((tlIdx.get(b)??-1)-(tlIdx.get(a)??-1)):(Math.max(...gAll[b].map(x=>x.ts))-Math.max(...gAll[a].map(x=>x.ts))));
   const card=b=>{
     if(isBye(b)){
       return `<details class="bl" data-id="${esc(b.id)}"${OPEN.has(b.id)?" open":""}><summary><span class="rd">${esc(rshort(b.round))}</span>
@@ -1787,7 +1789,7 @@ function vLog(){
   const tn=new Set(B.map(b=>tourName(b))).size;
   $("#view").innerHTML=head("Ballots","Your ballots",`${roundsOf(B).length} round${roundsOf(B).length===1?"":"s"}${byes.length?` (including ${byes.length} BYE${byes.length===1?"":"s"})`:""} across ${tn} tournament${tn>1?"s":""}. Open a round to read the comments, edit it or add a note.`)+nudge()+
   `<div class="tools"><input id="f" type="search" placeholder="Search judges, comments, tournaments" aria-label="Search ballots" value="${esc(filter)}"><button class="btn sm ghost" id="exp" type="button" title="Download all your ballots as a spreadsheet file">Export CSV</button></div>`+flt+
-  `<div class="fbar"><span>${active?`Showing ${roundsOf(L).length} of ${roundsOf(B).length} rounds`:"All rounds"}</span>${active?`<button class="lnk" id="clrf" type="button">Clear filters</button>`:""}<span class="sp2"></span>${L.length?`<button class="lnk" id="xall" type="button">${allOpen?"Collapse all":"Expand all"}</button>`:""}</div>`+sum+(order.length>1?`<div class="jump" aria-label="Jump to a tournament"><span class="flab">Jump to</span>${order.map((k,i)=>`<button type="button" data-jump="${i}">${esc(k)}</button>`).join("")}</div>`:"")+
+  `<div class="fbar"><span>${active?`Showing ${roundsOf(L).length} of ${roundsOf(B).length} rounds`:"All rounds"}</span>${active?`<button class="lnk" id="clrf" type="button">Clear filters</button>`:""}<span class="sp2"></span>${L.length?`<button class="lnk" id="xall" type="button">${allOpen?"Collapse all":"Expand all"}</button>`:""}</div>`+sum+(allT.length>1?`<div class="jump" aria-label="Jump to a tournament"><span class="flab">Jump to</span>${allT.map(k=>{const i=order.indexOf(k);return `<button type="button" data-jump="${i}"${i<0?" disabled title=\"No rounds match your filters\"":""}>${esc(k)}</button>`}).join("")}</div>`:"")+
   (order.length?order.map((k,i)=>{const r=rec(groups[k]),bn=groups[k].filter(isBye).length,nr=roundsOf(groups[k]).length,shut=COLL.has(k)&&!q&&!active;
     const sorted=TL.enabled?byTime(groups[k]):groups[k].sort((a,b)=>a.ts-b.ts);
     const body=roundsOf(sorted).map(g=>g.length>1?`<div class="pgrp"><div class="pgh"><b>${esc(rshort(g[0].round))} · panel</b><span>${g.length} judges · ${panelRes(g).w}–${panelRes(g).l}</span></div>${g.map(card).join("")}</div>`:card(g[0])).join("");
