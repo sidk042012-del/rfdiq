@@ -1,5 +1,5 @@
 -- Run this whole file once in Supabase > SQL Editor. It adds:
---  1. a real count of accounts for the "debaters use Offflow" section
+--  1. a real count of accounts for the "debaters use OffFlow" section
 --  2. a safe admin code that unlocks full Pro (the code is never stored in the website)
 
 create extension if not exists pgcrypto with schema extensions;

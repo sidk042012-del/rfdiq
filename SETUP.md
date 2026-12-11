@@ -1,4 +1,4 @@
-# Offflow setup guide
+# OffFlow setup guide
 
 About 45 minutes. Do the steps in order. Everything starts free. Stripe only charges you a fee when someone pays.
 
@@ -33,7 +33,7 @@ At this point signup, login, password reset and private ballots all work, and th
 Stay in **test mode** (toggle at the top of the Stripe dashboard) until step 6.
 
 1. Sign up at stripe.com.
-2. **Product catalog**, **Add product**: name `Offflow Pro`. Add a **recurring** price of $8 per month. Add a second recurring price of $80 per year. (Match `proPrice` and `annualMonths` in `index.html` if you change them.) Copy each price's ID (starts with `price_`).
+2. **Product catalog**, **Add product**: name `OffFlow Pro`. Add a **recurring** price of $8 per month. Add a second recurring price of $80 per year. (Match `proPrice` and `annualMonths` in `index.html` if you change them.) Copy each price's ID (starts with `price_`).
 3. **Developers**, **API keys**: copy the **Secret key** (`sk_test_...`).
 4. **Settings**, **Billing**, **Customer portal**: click **Activate** so people can cancel and update cards.
 
@@ -54,7 +54,7 @@ In Supabase, left menu **Edge Functions**.
 
 ## 6. Test a payment
 
-Log in, go to Pricing, choose Pro, Continue to payment. Use card `4242 4242 4242 4242`, any future date, any CVC. You should land back on Offflow and see "Pro" next to your name within a few seconds. Try **Manage billing** on your account page and cancel; it should return to Free.
+Log in, go to Pricing, choose Pro, Continue to payment. Use card `4242 4242 4242 4242`, any future date, any CVC. You should land back on OffFlow and see "Pro" next to your name within a few seconds. Try **Manage billing** on your account page and cancel; it should return to Free.
 
 To go live: finish Stripe's business verification, flip Stripe to live mode, and repeat steps 4 and 5 with the **live** keys, price IDs and a new live webhook. Turn **Confirm email** back on in Supabase. Fill in the brackets in `privacy.html` and `terms.html`.
 

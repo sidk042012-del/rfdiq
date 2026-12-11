@@ -42,5 +42,5 @@ app.get("*", (_req, res) => {
 });
 
 app.listen(PORT, "0.0.0.0", () => {
-  console.log(`Offflow server running at http://0.0.0.0:${PORT}`);
+  console.log(`OffFlow server running at http://0.0.0.0:${PORT}`);
 });
