@@ -320,7 +320,6 @@ footer.ft{margin-top:56px;padding-top:20px;border-top:1px solid var(--line);colo
 .tp.f::after{content:"to fix";font:500 10px var(--fm);color:var(--mu)}
 .tp.p::after{content:"liked";font:500 10px var(--fm);color:var(--mu)}
 .tp.note{--c:var(--mu);background:none;border-style:dashed;color:var(--mu)}
-.sumline{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 10px;margin:0 0 14px;color:var(--mu);font-size:13px}.sumline b{color:var(--tx);font:700 17px var(--fd)}.sumline i{width:3px;height:3px;border-radius:50%;background:var(--line2);align-self:center}
 .cmx{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:2px 0 10px}
 .cmc{border:1px solid var(--line);border-radius:12px;padding:10px 14px 12px;border-left-width:3px}
 .cmc h4{margin:0 0 6px;font:600 13px var(--fb)}.cmc ul{margin:0;padding-left:18px;color:var(--mu);font-size:13.5px;line-height:1.55}.cmc li{margin:0 0 4px}.cmc .hint{margin:0}
@@ -499,7 +498,7 @@ const defCases=()=>({aff:{text:"",wpm:155,min:6},neg:{text:"",wpm:155,min:6}});
 let CASES=defCases();
 const defTL=()=>({enabled:false,order:[]});
 let TL=defTL(),ptView="rounds";
-const OPEN=new Set(),COLL=new Set();let showF=false,collInit=false;
+const OPEN=new Set(),COLL=new Set();
 let jf="all",sf="all",ff="all",jq="",js="n";
 /* Plan settings. Everything marked TBD is a placeholder to decide later. */
 const CFG={freeBallots:15,nudgeAt:.7,proPrice:8,teamPrice:25,annualMonths:10};
@@ -1791,7 +1790,6 @@ function vLog(){
   const order=Object.keys(groups).sort((a,b)=>TL.enabled?((tlIdx.get(b)??-1)-(tlIdx.get(a)??-1)):(Math.max(...groups[b].map(x=>x.ts))-Math.max(...groups[a].map(x=>x.ts))));
   const gAll={};B.forEach(b=>{const k=tourName(b);(gAll[k]=gAll[k]||[]).push(b)});
   const allT=Object.keys(gAll).sort((a,b)=>TL.enabled?((tlIdx.get(b)??-1)-(tlIdx.get(a)??-1)):(Math.max(...gAll[b].map(x=>x.ts))-Math.max(...gAll[a].map(x=>x.ts))));
-  if(!collInit&&allT.length>=3){collInit=true;allT.slice(1).forEach(k=>COLL.add(k))}
   const card=b=>{
     if(isBye(b)){
       return `<details class="bl" data-id="${esc(b.id)}"${OPEN.has(b.id)?" open":""}><summary><span class="rd">${esc(rshort(b.round))}</span>
@@ -1802,7 +1800,7 @@ function vLog(){
     }
     const pg=panelOf(b,B),pr=panelRes(pg),pchip=pg.length>1?`<span class="chip" title="${pg.length} judges heard this round">Panel ${pr.w}–${pr.l}</span>`:"";
     const j=J[jk(b.judge)]||{},tips=ballotTips(b),sp=splitCm(b.comments),first=(sp.fix[0]||sp.good[0]||sp.other[0]||"").trim(),pv=first.length>130?first.slice(0,127).trim()+"…":first;
-    const tp=b.note?`<span class="tp note">Note</span>`:"";
+    const tp=tips.slice(0,3).map(t=>`<span class="tp th-${t.k} ${t.tn}"><i></i>${esc(t.n)}</span>`).join("")+(b.note?`<span class="tp note">Note</span>`:"");
     return `<details class="bl" data-id="${esc(b.id)}"${OPEN.has(b.id)?" open":""}><summary><span class="rd">${esc(rshort(b.round))}</span>
     <div class="who"><b>${esc(b.judge||"Unknown judge")}</b><small><span class="chip ty ${tc(b.jtype)}">${esc(b.jtype||"Unknown")}</span>${esc([b.event,b.side,b.opp?"vs "+b.opp:""].filter(Boolean).join(" · "))}</small>${tp?`<div class="tps">${tp}</div>`:""}${(sp.fix.length||sp.good.length)?`<div class="cnt">${sp.fix.length?`<span class="cf">${sp.fix.length} to work on</span>`:""}${sp.good.length?`<span class="cg">${sp.good.length} going well</span>`:""}</div>`:""}${pv?`<p class="pv ${sp.fix.length?"pf":sp.good.length?"pg":""}">${esc(pv)}</p>`:""}</div>
     <div class="res">${b.result?`<span class="chip ${b.result==="Win"?"W":b.result==="Loss"?"L":""}">${esc(b.result)}</span>`:""}<em>${esc(b.points||(b.rank?"Rank "+b.rank:""))}</em></div></summary>
@@ -1813,17 +1811,17 @@ function vLog(){
     <div class="bacts"><button class="btn sm ghost" data-e="${esc(b.id)}">Edit</button><button class="btn sm ghost" data-c="${esc(b.id)}">Copy</button><button class="btn sm ghost" data-j="${esc(b.id)}">See judge</button><button class="btn sm ghost danger" data-d="${esc(b.id)}">Delete</button></div></div></details>`};
   const seg=(lab,key,items,cur)=>`<div class="fg"><span class="flab">${lab}</span><div class="chips">${items.map(([k,l])=>`<button type="button" data-${key}="${esc(k)}" class="${cur===k?"on":""}">${esc(l)}</button>`).join("")}</div></div>`;
   const flt=`<div class="flt">${seg("Result","rf",[["all","All"],["W","Wins"],["L","Losses"],...(byes.length?[["BYE","BYEs"]]:[])],rf)}${jts.length>1?seg("Judge","jf",[["all","Any"],...jts.map(t=>[t,t])],jf):""}${sds.length>1?seg("Side","sf",[["all","Any"],["Aff/Pro","Aff"],["Neg/Con","Neg"]],sf):""}${seg("Comments","ff",[["all","All"],["fix","Has things to fix"]],ff)}</div>`;
-  const rr=rec(L),sum=L.length?`<p class="sumline"><b>${rr.w}–${rr.l}</b> record <i></i> <b>${pct(rr)}</b> win rate <i></i> <b>${avgPts(L)}</b> avg points <i></i> <b>${roundsOf(L).length}</b> rounds</p>`:"";
+  const rr=rec(L),sum=L.length?`<div class="tiles sm"><div class="tile"><div class="v" style="color:var(--ac)">${rr.w}–${rr.l}</div><div class="k">Record</div></div><div class="tile"><div class="v">${pct(rr)}</div><div class="k">Win rate</div></div><div class="tile"><div class="v">${avgPts(L)}</div><div class="k">Avg points</div></div><div class="tile"><div class="v">${roundsOf(L).length}</div><div class="k">Rounds</div></div></div>`:"";
   const tn=new Set(B.map(b=>tourName(b))).size;
-  $("#view").innerHTML=head("Ballots","Your ballots",`${roundsOf(B).length} round${roundsOf(B).length===1?"":"s"}${byes.length?` (including ${byes.length} BYE${byes.length===1?"":"s"})`:""} across ${tn} tournament${tn>1?"s":""}.`)+nudge()+
-  `<div class="tools"><input id="f" type="search" placeholder="Search judges, comments, tournaments" aria-label="Search ballots" value="${esc(filter)}"><button class="btn sm ghost" id="fbtn" type="button" aria-expanded="${showF}">Filters${[rf,jf,sf,ff].filter(v=>v!=="all").length?` · ${[rf,jf,sf,ff].filter(v=>v!=="all").length}`:""}</button></div>`+((showF||[rf,jf,sf,ff].some(v=>v!=="all"))?flt:"")+
-  `<div class="fbar"><span>${active?`Showing ${roundsOf(L).length} of ${roundsOf(B).length} rounds`:""}</span>${active?`<button class="lnk" id="clrf" type="button">Clear filters</button>`:""}<span class="sp2"></span><button class="lnk" id="exp" type="button" title="Download all your ballots as a spreadsheet file">Export CSV</button>${L.length?`<button class="lnk" id="xall" type="button">${allOpen?"Collapse all":"Expand all"}</button>`:""}</div>`+sum+(allT.length>2?`<div class="jump" aria-label="Jump to a tournament"><span class="flab">Jump to</span>${allT.map(k=>{const i=order.indexOf(k);return `<button type="button" data-jump="${i}"${i<0?" disabled title=\"No rounds match your filters\"":""}>${esc(k)}</button>`}).join("")}</div>`:"")+
+  $("#view").innerHTML=head("Ballots","Your ballots",`${roundsOf(B).length} round${roundsOf(B).length===1?"":"s"}${byes.length?` (including ${byes.length} BYE${byes.length===1?"":"s"})`:""} across ${tn} tournament${tn>1?"s":""}. Open a round to read the comments, edit it or add a note.`)+nudge()+
+  `<div class="tools"><input id="f" type="search" placeholder="Search judges, comments, tournaments" aria-label="Search ballots" value="${esc(filter)}"><button class="btn sm ghost" id="exp" type="button" title="Download all your ballots as a spreadsheet file">Export CSV</button></div>`+flt+
+  `<div class="fbar"><span>${active?`Showing ${roundsOf(L).length} of ${roundsOf(B).length} rounds`:"All rounds"}</span>${active?`<button class="lnk" id="clrf" type="button">Clear filters</button>`:""}<span class="sp2"></span>${L.length?`<button class="lnk" id="xall" type="button">${allOpen?"Collapse all":"Expand all"}</button>`:""}</div>`+sum+(allT.length>1?`<div class="jump" aria-label="Jump to a tournament"><span class="flab">Jump to</span>${allT.map(k=>{const i=order.indexOf(k);return `<button type="button" data-jump="${i}"${i<0?" disabled title=\"No rounds match your filters\"":""}>${esc(k)}</button>`}).join("")}</div>`:"")+
   (order.length?order.map((k,i)=>{const r=rec(groups[k]),bn=groups[k].filter(isBye).length,nr=roundsOf(groups[k]).length,shut=COLL.has(k)&&!q&&!active;
     const sorted=TL.enabled?byTime(groups[k]):groups[k].sort((a,b)=>a.ts-b.ts);
     const body=roundsOf(sorted).map(g=>g.length>1?`<div class="pgrp"><div class="pgh"><b>${esc(rshort(g[0].round))} · panel</b><span>${g.length} judges · ${panelRes(g).w}–${panelRes(g).l}</span></div>${g.map(card).join("")}</div>`:card(g[0])).join("");
     return `<button type="button" class="tg tgh" id="tour-${i}" data-tc="${esc(k)}" aria-expanded="${!shut}"><h3>${esc(k)}</h3><span>${r.w}W–${r.l}L · ${nr} round${nr===1?"":"s"}${bn?` (${bn} BYE)`:""}</span><i class="cv"></i></button>`+(shut?"":body)}).join(""):`<div class="pn empty"><b>Nothing matches</b>Try a different search or filter.<br><button class="btn ghost" id="clrf2" type="button">Clear filters</button></div>`);
   const clr=()=>{filter="";rf="all";jf="all";sf="all";ff="all";vLog()},V=$("#view");
-  $("#exp").onclick=exportCsv;$("#fbtn").onclick=()=>{showF=!showF;vLog()};
+  $("#exp").onclick=exportCsv;
   V.querySelectorAll("[data-tc]").forEach(h=>h.onclick=()=>{const k=h.dataset.tc;COLL.has(k)?COLL.delete(k):COLL.add(k);const y=scrollY;vLog();scrollTo(0,y)});
   V.querySelectorAll("[data-jump]").forEach(h=>h.onclick=()=>{const t=order[+h.dataset.jump];COLL.delete(t);vLog();const e=document.getElementById("tour-"+h.dataset.jump);if(e)e.scrollIntoView({behavior:matchMedia("(prefers-reduced-motion:reduce)").matches?"auto":"smooth",block:"start"})});
   ["clrf","clrf2"].forEach(i=>{const e=$("#"+i);if(e)e.onclick=clr});
