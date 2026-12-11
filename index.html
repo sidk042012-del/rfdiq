@@ -192,6 +192,16 @@ details.jc>summary{grid-template-columns:minmax(0,1fr) auto 14px}
 .cblk .tags{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}
 .cmeta{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:10px}
 @media(max-width:480px){.cblk{grid-template-columns:86px minmax(0,1fr);gap:9px;padding:10px}.cblk .tm{font-size:10.5px;padding:4px 5px}}
+/* tournament timeline */
+.tlbox{margin-top:18px;border:1px solid var(--line);border-radius:14px;padding:14px;background:var(--bg2)}
+.tlhead{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.tlhead b{display:block;font:600 14.5px var(--fd)}.tlhead span{display:block;font-size:12.5px;color:var(--mu);margin-top:2px}
+.tllist{display:grid;gap:7px;margin-top:12px}
+.tlrow{display:flex;align-items:center;gap:10px;border:1px solid var(--line);border-radius:11px;padding:9px 11px;background:var(--panel)}
+.tlpos{flex:none;width:24px;height:24px;border-radius:7px;display:grid;place-items:center;font:700 11.5px var(--fm);color:var(--on-ac);background:linear-gradient(135deg,var(--ac),var(--ac2))}
+.tlinfo{flex:1;min-width:0}.tlinfo b{display:block;font-size:13.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.tlinfo small{display:block;font-size:11.5px;color:var(--mu)}
+.tlact{display:flex;gap:5px;flex:none}
+.tlact button:disabled{opacity:.35;cursor:default}
 #toast{position:fixed;left:50%;bottom:24px;transform:translate(-50%,20px);z-index:60;opacity:0;pointer-events:none;transition:.2s;background:var(--panel2);border:1px solid var(--ac);color:var(--tx);padding:10px 16px;border-radius:12px;font-size:13px;max-width:calc(100vw - 32px);box-shadow:0 10px 40px -10px var(--ac)}
 #toast.on{opacity:1;transform:translate(-50%,0)}
 @media(max-width:719px){#toast{bottom:calc(86px + env(safe-area-inset-bottom,0px))}}
@@ -449,6 +459,8 @@ const $=s=>document.querySelector(s);
 let B=[],mode="load",tab="home",draft={},byeDraft={},filter="",rf="all",imp=null,J={},P=null;
 const defCases=()=>({aff:{text:"",wpm:155,min:6},neg:{text:"",wpm:155,min:6}});
 let CASES=defCases();
+const defTL=()=>({enabled:false,order:[]});
+let TL=defTL(),ptView="rounds";
 const OPEN=new Set();
 let jf="all",sf="all",jq="",js="n";
 /* Plan settings. Everything marked TBD is a placeholder to decide later. */
@@ -498,6 +510,19 @@ async function saveCases(silent){
   if(!silent)toast("Case saved.");
   return true;
 }
+function cacheTL(){
+  if(!USER)return;
+  try{localStorage.setItem("rfdiq_tl_"+USER.id,JSON.stringify(TL))}catch(e){}
+}
+async function saveTL(silent){
+  if(!USER)return false;
+  cacheTL();
+  const payload={kind:"timeline",key:"__timeline__",enabled:!!TL.enabled,order:TL.order,updatedAt:Date.now()};
+  const {error}=await SB.from("judges").upsert({user_id:USER.id,key:"__timeline__",data:payload});
+  if(error){if(!silent)toast("Saved on this device, could not sync.");return false}
+  if(!silent)toast("Timeline updated.");
+  return true;
+}
 async function loadAll(){
   const uid=USER.id;
   const [p,bl,jl,sb]=await Promise.all([
@@ -506,9 +531,10 @@ async function loadAll(){
     SB.from("judges").select("data").eq("user_id",uid).limit(5000),
     SB.from("subscriptions").select("*").eq("user_id",uid).maybeSingle()]);
   if(p.error||bl.error||jl.error)throw (p.error||bl.error||jl.error);
-  B=(bl.data||[]).map(r=>r.data);J={};let lc=null;
+  B=(bl.data||[]).map(r=>r.data);J={};let lc=null,lt=null;
   (jl.data||[]).forEach(r=>{
     if(r.data&&r.data.kind==="cases")lc=r.data;
+    else if(r.data&&r.data.kind==="timeline")lt=r.data;
     else if(r.data&&r.data.key)J[r.data.key]=r.data;
   });
   const sub=sb.data,pro=!!sub&&["active","trialing"].includes(sub.status);
@@ -521,9 +547,11 @@ async function loadAll(){
     aff:{text:(lc&&lc.aff&&lc.aff.text)||"",wpm:Number(lc&&lc.aff&&lc.aff.wpm)||155,min:Number(lc&&lc.aff&&lc.aff.min)||dMinA},
     neg:{text:(lc&&lc.neg&&lc.neg.text)||"",wpm:Number(lc&&lc.neg&&lc.neg.wpm)||155,min:Number(lc&&lc.neg&&lc.neg.min)||dMinN}
   };
+  if(!lt){try{lt=JSON.parse(localStorage.getItem("rfdiq_tl_"+uid)||"null")}catch(e){}}
+  TL={enabled:!!(lt&&lt.enabled),order:Array.isArray(lt&&lt.order)?lt.order:[]};
 }
 async function applySession(sess){
-  if(!sess||!sess.user){USER=null;B=[];J={};P=null;CASES=defCases();mode="out";status("Signed out","local");render();return}
+  if(!sess||!sess.user){USER=null;B=[];J={};P=null;CASES=defCases();TL=defTL();mode="out";status("Signed out","local");render();return}
   USER=sess.user;
   try{await loadAll();mode="db";status("Synced","ok");$("#pill").title="Your ballots are private to your account and synced across your devices"}
   catch(e){mode="out";USER=null;const why=String((e&&(e.message||e.details))||"unknown error").slice(0,140);try{console.error("RFDIQ load error",e)}catch(x){}status("Could not load your data","local");toast("Could not load your data: "+why)}
@@ -1239,8 +1267,37 @@ function vStart(){
     ${(P.goals&&P.goals.length)?`<div class="lb">Goals</div><div class="words" style="margin-top:0">${P.goals.map(e=>`<span class="chip ty t-Flow">${esc(e)}</span>`).join("")}</div>`:""}
     <div class="tiles" style="margin:18px 0 0"><div class="tile"><div class="v">${judged(B).length}</div><div class="k">${B.some(isBye)?`RFDs (+${B.filter(isBye).length} BYE)`:"Ballots"}</div></div><div class="tile"><div class="v">${new Set(judged(B).map(b=>jk(b.judge)).filter(Boolean)).size}</div><div class="k">Judges</div></div></div>
     ${usageCard()}
+    ${(()=>{const tours=timelineTours();
+      return `<div class="tlbox"><div class="tlhead"><div><b>Custom tournament timeline</b><span>Optional · organize tournaments from oldest to newest for your speaker points graph and trends</span></div>
+      <button class="btn sm ${TL.enabled?"":"ghost"}" id="tl-tog" type="button" aria-pressed="${TL.enabled}" style="margin:0">${TL.enabled?"On":"Off"}</button></div>
+      ${TL.enabled?(tours.length?`<div class="tllist">${tours.map((t,i)=>{
+        const rows=B.filter(b=>tourName(b)===t),r=rec(rows),av=avgPts(rows);
+        const tag=tours.length>1?(i===0?"Oldest · ":i===tours.length-1?"Newest · ":""):"";
+        return `<div class="tlrow"><span class="tlpos">${i+1}</span><div class="tlinfo"><b>${esc(t)}</b><small>${tag}${rows.length} round${rows.length===1?"":"s"} · ${r.w}–${r.l}${av!=="–"?" · avg "+av:""}</small></div>
+        <div class="tlact"><button class="btn sm ghost" type="button" data-tl-mv="${i}:-1" aria-label="Move ${esc(t)} earlier"${i===0?" disabled":""}>↑</button><button class="btn sm ghost" type="button" data-tl-mv="${i}:1" aria-label="Move ${esc(t)} later"${i===tours.length-1?" disabled":""}>↓</button></div></div>`;
+      }).join("")}</div>
+      <div class="acts" style="margin-top:12px"><button class="btn sm ghost" id="tl-reset" type="button">Reset to import order</button><button class="btn sm ghost" id="tl-ins" type="button">See Speaker Points graph</button></div>`
+      :`<p class="hint" style="margin:10px 0 0">Import tournaments first and they will appear here to order from oldest to newest.</p>`):""}</div>`;
+    })()}
     <div class="acts" style="margin-top:18px"><button class="btn" id="s-imp">${B.length?"Import another tournament":"Import your first tournament"}</button><button class="btn ghost" id="s-edit">Edit profile</button>${plan()==="pro"?(P.hasBilling?`<button class="btn ghost" id="s-bill">Manage billing</button>`:""):`<button class="btn ghost" id="s-up">Upgrade to Pro</button>`}<button class="btn ghost" id="s-out">Log out</button></div>
     ${plan()==="pro"?"":`<details class="set adm"><summary>Have an admin code?</summary><div class="row" style="margin-top:10px"><input id="adm-in" type="password" autocomplete="off" spellcheck="false" placeholder="Enter your code" aria-label="Admin code"><button class="btn sm" id="adm-go" type="button">Apply</button></div><p class="hint">Unlocks full Pro access on this account.</p></details>`}${acctNote()}</div>`;
+    $("#tl-tog").onclick=async()=>{
+      TL.enabled=!TL.enabled;
+      if(TL.enabled&&!TL.order.length)TL.order=defaultTours();
+      await saveTL(true);
+      toast(TL.enabled?"Custom tournament timeline enabled.":"Custom tournament timeline turned off.");
+      vStart();
+    };
+    $("#view").querySelectorAll("[data-tl-mv]").forEach(b=>b.onclick=async()=>{
+      const[i,d]=b.dataset.tlMv.split(":").map(Number),tours=timelineTours(),j=i+d;
+      if(j<0||j>=tours.length)return;
+      const next=tours.slice();[next[i],next[j]]=[next[j],next[i]];
+      TL.order=next;
+      vStart();
+      await saveTL(true);
+    });
+    const tlr=$("#tl-reset");if(tlr)tlr.onclick=async()=>{TL.order=defaultTours();await saveTL(false);vStart()};
+    const tli=$("#tl-ins");if(tli)tli.onclick=()=>go("stats");
     $("#s-imp").onclick=()=>go("imp");
     $("#s-edit").onclick=()=>{st={...blank(),name:P.name||"",email:P.email||"",role:P.role||"Competitor",school:P.school||"",events:(P.events||[]).slice(),goals:(P.goals||[]).slice(),plan:plan(),edit:true};vStart()};
     const bl=$("#s-bill");if(bl)bl.onclick=openPortal;
@@ -1464,7 +1521,38 @@ function vAdd(){
   };
 }
 /* ---------- progress over time, judge prep, CSV export ---------- */
-const byTime=l=>l.slice().sort((a,b)=>(a.ts||0)-(b.ts||0));
+const tourName=b=>String((b&&b.tournament)||"").trim()||"Untitled";
+function defaultTours(){
+  const m=new Map();
+  B.forEach(b=>{const t=tourName(b),ts=b.ts||0;if(!m.has(t)||ts<m.get(t))m.set(t,ts)});
+  return [...m.entries()].sort((a,b)=>a[1]-b[1]).map(x=>x[0]);
+}
+function timelineTours(){
+  const def=defaultTours(),have=new Set(def);
+  const kept=(TL.order||[]).filter(t=>have.has(t)),seen=new Set(kept);
+  def.forEach(t=>{if(!seen.has(t))kept.push(t)});
+  return kept;
+}
+function roundOrder(r){
+  r=String(r||"").trim();
+  if(/^\d+$/.test(r))return parseInt(r,10);
+  const m=r.match(/(\d+)/);if(m&&!/triple|double|octa|quarter|semi|final/i.test(r))return parseInt(m[1],10);
+  if(/triple/i.test(r))return 20;if(/double/i.test(r))return 21;if(/octa/i.test(r))return 22;
+  if(/quarter/i.test(r))return 23;if(/semi/i.test(r))return 24;if(/final/i.test(r))return 25;
+  return 999;
+}
+function byTime(l){
+  if(!TL.enabled)return l.slice().sort((a,b)=>(a.ts||0)-(b.ts||0));
+  const ord=timelineTours(),idx=new Map(ord.map((t,i)=>[t,i]));
+  return l.slice().sort((a,b)=>{
+    const ia=idx.has(tourName(a))?idx.get(tourName(a)):99999;
+    const ib=idx.has(tourName(b))?idx.get(tourName(b)):99999;
+    if(ia!==ib)return ia-ib;
+    const ra=roundOrder(a.round),rb=roundOrder(b.round);
+    if(ra!==rb)return ra-rb;
+    return (a.ts||0)-(b.ts||0);
+  });
+}
 function themeCounts(list){
   const M={};TH.forEach(t=>M[t.k]={k:t.k,n:t.n,f:0,p:0,v:0});
   judged(list).forEach(b=>sentences(b.comments||b.rfd).forEach(x=>{themeTonesIn(x).forEach((tn,k)=>{const m=M[k];m.v++;if(tn==="f")m.f++;else if(tn==="p")m.p++})}));
@@ -1473,23 +1561,85 @@ function themeCounts(list){
 function ptsChart(){
   const L=byTime(judged(B)).filter(b=>!isNaN(parseFloat(b.points)));
   if(L.length<3)return{html:"",bind(){}};
-  const v=L.map(b=>parseFloat(b.points)),lo=Math.floor(Math.min(...v)-.5),hi=Math.ceil(Math.max(...v)+.5),W=640,H=180,pl=34,pr=12,pt=14,pb=26;
-  const x=i=>pl+i*(W-pl-pr)/(L.length-1),y=n=>pt+(hi-n)*(H-pt-pb)/Math.max(1,hi-lo);
-  const avg=v.reduce((a,b)=>a+b,0)/v.length,line=v.map((n,i)=>(i?"L":"M")+x(i).toFixed(1)+" "+y(n).toFixed(1)).join(" ");
-  const area=line+` L${x(v.length-1).toFixed(1)} ${H-pb} L${x(0).toFixed(1)} ${H-pb} Z`;
-  let note=`Average ${avg.toFixed(1)} across ${v.length} rounds.`;
-  if(v.length>=6){const h=Math.floor(v.length/2),a=v.slice(0,h).reduce((q,n)=>q+n,0)/h,b2=v.slice(h).reduce((q,n)=>q+n,0)/(v.length-h),d=b2-a;
-    note=Math.abs(d)<.15?`Holding steady around ${avg.toFixed(1)}.`:`Your last ${v.length-h} rounds average ${b2.toFixed(1)}, ${d>0?"up":"down"} ${Math.abs(d).toFixed(1)} from the ${h} before.`}
-  const svg=`<svg class="ptc" viewBox="0 0 ${W} ${H}" role="img" aria-label="Speaker points across your rounds, oldest to newest"><defs><linearGradient id="pg" x1="0" y1="0" x2="1" y2="0"><stop offset="0" style="stop-color:var(--ac)"/><stop offset="1" style="stop-color:var(--ac2)"/></linearGradient><linearGradient id="pa" x1="0" y1="0" x2="0" y2="1"><stop offset="0" style="stop-color:var(--ac);stop-opacity:.22"/><stop offset="1" style="stop-color:var(--ac);stop-opacity:0"/></linearGradient></defs>
-  <line x1="${pl}" x2="${W-pr}" y1="${y(lo)}" y2="${y(lo)}" stroke="var(--line)"/><line x1="${pl}" x2="${W-pr}" y1="${y(hi)}" y2="${y(hi)}" stroke="var(--line)"/>
-  <line x1="${pl}" x2="${W-pr}" y1="${y(avg).toFixed(1)}" y2="${y(avg).toFixed(1)}" stroke="var(--line2)" stroke-dasharray="4 4"/>
-  <text x="${pl-6}" y="${y(hi)+3}" text-anchor="end">${hi}</text><text x="${pl-6}" y="${y(lo)+3}" text-anchor="end">${lo}</text>
-  <text x="${pl}" y="${H-6}">oldest</text><text x="${W-pr}" y="${H-6}" text-anchor="end">newest</text>
-  <path d="${area}" fill="url(#pa)"/><path d="${line}" fill="none" stroke="url(#pg)" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round"/>
-  ${v.map((n,i)=>`<circle class="pt" data-i="${i}" tabindex="0" cx="${x(i).toFixed(1)}" cy="${y(n).toFixed(1)}" r="4.5"/>`).join("")}</svg>`;
-  const show=i=>{const b=L[i],o=$("#ptd");if(!o)return;o.innerHTML=`<b>${esc(b.points)}</b> · ${esc(rshort(b.round))} · ${esc(b.judge||"Judge")}<br><span style="color:var(--mu)">${esc(b.tournament||"")}${b.result?" · "+esc(b.result):""}</span>`};
-  return{html:`<div class="pn"><div class="tg" style="margin:0 0 8px"><h3>Speaker points over time</h3><span>tap a dot for the round</span></div>${svg}<div class="rdo" id="ptd" style="margin-top:8px"><b>${esc(note)}</b></div></div>`,
-    bind(){$("#view").querySelectorAll(".ptc .pt").forEach(c=>{const i=+c.dataset.i;c.onpointerenter=()=>show(i);c.onfocus=()=>show(i);c.onclick=()=>show(i)})}};
+  const segs=[];
+  L.forEach((b,i)=>{
+    const tn=tourName(b),pt=parseFloat(b.points);
+    const prev=segs[segs.length-1];
+    if(prev&&prev.name===tn){prev.end=i;prev.pts.push(pt);prev.rows.push(b)}
+    else segs.push({name:tn,start:i,end:i,pts:[pt],rows:[b]});
+  });
+  segs.forEach(s=>{s.avg=s.pts.reduce((a,b)=>a+b,0)/s.pts.length});
+  const canTours=segs.length>=2;
+  const modeT=(canTours&&ptView==="tours")?"tours":"rounds";
+  const W=640,H=184,pl=34,pr=12,pt=14,pb=28;
+  const shortT=s=>{s=String(s||"");return s.length>12?s.slice(0,11)+"…":s};
+
+  let ptsArr,vals,labelsSvg="",bandsSvg="",divSvg="",note="",dotInfo;
+  if(modeT==="tours"){
+    vals=segs.map(s=>s.avg);ptsArr=segs;
+    const lo=Math.floor(Math.min(...vals)-.5),hi=Math.ceil(Math.max(...vals)+.5);
+    const x=i=>pl+i*(W-pl-pr)/Math.max(1,segs.length-1),y=n=>pt+(hi-n)*(H-pt-pb)/Math.max(1,hi-lo);
+    const avg=L.reduce((a,b)=>a+parseFloat(b.points),0)/L.length;
+    const line=vals.map((n,i)=>(i?"L":"M")+x(i).toFixed(1)+" "+y(n).toFixed(1)).join(" ");
+    const area=line+` L${x(vals.length-1).toFixed(1)} ${H-pb} L${x(0).toFixed(1)} ${H-pb} Z`;
+    const first=segs[0],last=segs[segs.length-1],d=last.avg-first.avg;
+    note=Math.abs(d)<.15?`Tournament averages stay steady around ${avg.toFixed(1)} across ${segs.length} tournaments.`:`${last.name} (${last.avg.toFixed(1)}) is ${d>0?"up":"down"} ${Math.abs(d).toFixed(1)} pts from ${first.name} (${first.avg.toFixed(1)}).`;
+    const step=segs.length>5?Math.ceil(segs.length/5):1;
+    labelsSvg=segs.map((s,i)=>{
+      if(i!==0&&i!==segs.length-1&&i%step!==0)return "";
+      const anc=i===0?"start":i===segs.length-1?"end":"middle";
+      return `<text x="${x(i).toFixed(1)}" y="${H-6}" text-anchor="${anc}">${esc(shortT(s.name))}</text>`;
+    }).join("");
+    dotInfo=i=>{const s=segs[i];return `<b>${s.avg.toFixed(1)} avg</b> · ${esc(s.name)}<br><span style="color:var(--mu)">${s.pts.length} round${s.pts.length===1?"":"s"} · range ${Math.min(...s.pts).toFixed(1)}–${Math.max(...s.pts).toFixed(1)}</span>`};
+    var svg=`<svg class="ptc" viewBox="0 0 ${W} ${H}" role="img" aria-label="Tournament average speaker points along your timeline"><defs><linearGradient id="pg" x1="0" y1="0" x2="1" y2="0"><stop offset="0" style="stop-color:var(--ac)"/><stop offset="1" style="stop-color:var(--ac2)"/></linearGradient><linearGradient id="pa" x1="0" y1="0" x2="0" y2="1"><stop offset="0" style="stop-color:var(--ac);stop-opacity:.22"/><stop offset="1" style="stop-color:var(--ac);stop-opacity:0"/></linearGradient></defs>
+    <line x1="${pl}" x2="${W-pr}" y1="${y(lo)}" y2="${y(lo)}" stroke="var(--line)"/><line x1="${pl}" x2="${W-pr}" y1="${y(hi)}" y2="${y(hi)}" stroke="var(--line)"/>
+    <line x1="${pl}" x2="${W-pr}" y1="${y(avg).toFixed(1)}" y2="${y(avg).toFixed(1)}" stroke="var(--line2)" stroke-dasharray="4 4"/>
+    <text x="${pl-6}" y="${y(hi)+3}" text-anchor="end">${hi}</text><text x="${pl-6}" y="${y(lo)+3}" text-anchor="end">${lo}</text>
+    ${labelsSvg}<path d="${area}" fill="url(#pa)"/><path d="${line}" fill="none" stroke="url(#pg)" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round"/>
+    ${vals.map((n,i)=>`<circle class="pt" data-i="${i}" tabindex="0" cx="${x(i).toFixed(1)}" cy="${y(n).toFixed(1)}" r="5"/>`).join("")}</svg>`;
+  }else{
+    vals=L.map(b=>parseFloat(b.points));ptsArr=L;
+    const lo=Math.floor(Math.min(...vals)-.5),hi=Math.ceil(Math.max(...vals)+.5);
+    const x=i=>pl+i*(W-pl-pr)/(L.length-1),y=n=>pt+(hi-n)*(H-pt-pb)/Math.max(1,hi-lo);
+    const avg=vals.reduce((a,b)=>a+b,0)/vals.length,line=vals.map((n,i)=>(i?"L":"M")+x(i).toFixed(1)+" "+y(n).toFixed(1)).join(" ");
+    const area=line+` L${x(vals.length-1).toFixed(1)} ${H-pb} L${x(0).toFixed(1)} ${H-pb} Z`;
+    note=`Average ${avg.toFixed(1)} across ${vals.length} rounds.`;
+    if(vals.length>=6){const h=Math.floor(vals.length/2),a=vals.slice(0,h).reduce((q,n)=>q+n,0)/h,b2=vals.slice(h).reduce((q,n)=>q+n,0)/(vals.length-h),d=b2-a;
+      note=Math.abs(d)<.15?`Holding steady around ${avg.toFixed(1)}.`:`Your last ${vals.length-h} rounds average ${b2.toFixed(1)}, ${d>0?"up":"down"} ${Math.abs(d).toFixed(1)} from the ${h} before.`}
+    if(canTours&&(TL.enabled||segs.length<=6)){
+      const padStep=(W-pl-pr)/(2*Math.max(1,L.length-1));
+      bandsSvg=segs.map((s,si)=>{
+        const x0=s.start===0?pl:((x(s.start-1)+x(s.start))/2);
+        const x1=s.end===L.length-1?(W-pr):((x(s.end)+x(s.end+1))/2);
+        return (si%2?`<rect x="${x0.toFixed(1)}" y="${pt}" width="${Math.max(1,x1-x0).toFixed(1)}" height="${H-pt-pb}" fill="var(--line)" fill-opacity=".22"/>`:"")+(si>0?`<line x1="${x0.toFixed(1)}" x2="${x0.toFixed(1)}" y1="${pt}" y2="${H-pb}" stroke="var(--line2)" stroke-dasharray="3 3"/>`:"");
+      }).join("");
+      const step=segs.length>5?Math.ceil(segs.length/5):1;
+      labelsSvg=segs.map((s,si)=>{
+        if(si!==0&&si!==segs.length-1&&si%step!==0)return "";
+        const cx=(x(s.start)+x(s.end))/2;
+        const anc=cx<pl+34?"start":cx>W-pr-34?"end":"middle";
+        return `<text x="${cx.toFixed(1)}" y="${H-6}" text-anchor="${anc}">${esc(shortT(s.name))}</text>`;
+      }).join("");
+    }else{
+      labelsSvg=`<text x="${pl}" y="${H-6}">oldest</text><text x="${W-pr}" y="${H-6}" text-anchor="end">newest</text>`;
+    }
+    dotInfo=i=>{const b=L[i];return `<b>${esc(b.points)}</b> · ${esc(rshort(b.round))} · ${esc(b.judge||"Judge")}<br><span style="color:var(--mu)">${esc(b.tournament||"")}${b.result?" · "+esc(b.result):""}</span>`};
+    var svg=`<svg class="ptc" viewBox="0 0 ${W} ${H}" role="img" aria-label="Speaker points across your rounds, oldest to newest"><defs><linearGradient id="pg" x1="0" y1="0" x2="1" y2="0"><stop offset="0" style="stop-color:var(--ac)"/><stop offset="1" style="stop-color:var(--ac2)"/></linearGradient><linearGradient id="pa" x1="0" y1="0" x2="0" y2="1"><stop offset="0" style="stop-color:var(--ac);stop-opacity:.22"/><stop offset="1" style="stop-color:var(--ac);stop-opacity:0"/></linearGradient></defs>
+    ${bandsSvg}<line x1="${pl}" x2="${W-pr}" y1="${y(lo)}" y2="${y(lo)}" stroke="var(--line)"/><line x1="${pl}" x2="${W-pr}" y1="${y(hi)}" y2="${y(hi)}" stroke="var(--line)"/>
+    <line x1="${pl}" x2="${W-pr}" y1="${y(avg).toFixed(1)}" y2="${y(avg).toFixed(1)}" stroke="var(--line2)" stroke-dasharray="4 4"/>
+    <text x="${pl-6}" y="${y(hi)+3}" text-anchor="end">${hi}</text><text x="${pl-6}" y="${y(lo)+3}" text-anchor="end">${lo}</text>
+    ${labelsSvg}<path d="${area}" fill="url(#pa)"/><path d="${line}" fill="none" stroke="url(#pg)" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round"/>
+    ${vals.map((n,i)=>`<circle class="pt" data-i="${i}" tabindex="0" cx="${x(i).toFixed(1)}" cy="${y(n).toFixed(1)}" r="4.5"/>`).join("")}</svg>`;
+  }
+  const togHtml=canTours?`<div class="chips" style="margin-left:auto"><button type="button" data-ptv="rounds" class="${modeT==="rounds"?"on":""}">Rounds</button><button type="button" data-ptv="tours" class="${modeT==="tours"?"on":""}">Tournaments</button></div>`:"";
+  const subLabel=TL.enabled?`custom timeline · <button class="lnk" type="button" id="pt-edtl" style="padding:0;font-size:inherit">edit in Profile</button>`:"tap a dot for details";
+  const show=i=>{const o=$("#ptd");if(o)o.innerHTML=dotInfo(i)};
+  return{html:`<div class="pn"><div class="tg" style="margin:0 0 8px;flex-wrap:wrap;gap:8px"><div><h3>Speaker points over time</h3><span style="display:block;margin-top:2px">${subLabel}</span></div>${togHtml}</div>${svg}<div class="rdo" id="ptd" style="margin-top:8px"><b>${esc(note)}</b></div></div>`,
+    bind(){
+      $("#view").querySelectorAll(".ptc .pt").forEach(c=>{const i=+c.dataset.i;c.onpointerenter=()=>show(i);c.onfocus=()=>show(i);c.onclick=()=>show(i)});
+      $("#view").querySelectorAll("[data-ptv]").forEach(b=>b.onclick=()=>{ptView=b.dataset.ptv;vStats()});
+      const ed=$("#pt-edtl");if(ed)ed.onclick=()=>go("start");
+    }};
 }
 function shiftHtml(){
   const JB=judged(B);
@@ -1558,8 +1708,9 @@ function vLog(){
   const q=filter.toLowerCase(),JB=judged(B),byes=B.filter(isBye);
   const jtOf=b=>b.jtype||judgeType(b.judge)||"Unknown",L=B.filter(b=>(!q||(isBye(b)?"bye "+JSON.stringify(b):JSON.stringify(b)).toLowerCase().includes(q))&&(rf==="all"||(rf==="W"?b.result==="Win":rf==="L"?b.result==="Loss":isBye(b)))&&(jf==="all"||(!isBye(b)&&jtOf(b)===jf))&&(sf==="all"||(!isBye(b)&&b.side===sf)));
   const jts=JT.filter(t=>JB.some(b=>jtOf(b)===t)),sds=["Aff/Pro","Neg/Con"].filter(t=>JB.some(b=>b.side===t));
-  const groups={};L.forEach(b=>{const k=b.tournament||"Untitled";(groups[k]=groups[k]||[]).push(b)});
-  const order=Object.keys(groups).sort((a,b)=>Math.max(...groups[b].map(x=>x.ts))-Math.max(...groups[a].map(x=>x.ts)));
+  const groups={};L.forEach(b=>{const k=tourName(b);(groups[k]=groups[k]||[]).push(b)});
+  const tlOrd=TL.enabled?timelineTours():[],tlIdx=new Map(tlOrd.map((t,i)=>[t,i]));
+  const order=Object.keys(groups).sort((a,b)=>TL.enabled?((tlIdx.get(b)??-1)-(tlIdx.get(a)??-1)):(Math.max(...groups[b].map(x=>x.ts))-Math.max(...groups[a].map(x=>x.ts))));
   const card=b=>{
     if(isBye(b)){
       return `<details class="bl" data-id="${esc(b.id)}"${OPEN.has(b.id)?" open":""}><summary><span class="rd">${esc(rshort(b.round))}</span>
@@ -1579,7 +1730,7 @@ function vLog(){
   $("#view").innerHTML=head("Ballots","Your ballots",`${B.length} round${B.length===1?"":"s"}${byes.length?` (including ${byes.length} BYE${byes.length===1?"":"s"})`:""} across ${new Set(B.map(b=>b.tournament)).size} tournament${new Set(B.map(b=>b.tournament)).size>1?"s":""}. Tap a round to read the comments.`)+nudge()+
   `<div class="tools"><input id="f" type="search" placeholder="Search judges, comments, tournaments" aria-label="Search ballots" value="${esc(filter)}"><div class="chips">${rTabs.map(([k,l])=>`<button data-rf="${k}" class="${rf===k?"on":""}">${l}</button>`).join("")}</div><button class="btn sm ghost" id="exp" type="button" title="Download all your ballots as a spreadsheet file">Export CSV</button></div>`+
   (jts.length>1||sds.length>1?`<div class="chips wrap" style="margin:-4px 0 14px">${jts.length>1?[["all","Any judge"],...jts.map(t=>[t,t])].map(([k,l])=>`<button data-jf="${esc(k)}" class="${jf===k?"on":""}">${esc(l)}</button>`).join(""):""}${sds.length>1?[["all","Any side"],["Aff/Pro","Aff"],["Neg/Con","Neg"]].map(([k,l])=>`<button data-sf="${k}" class="${sf===k?"on":""}">${l}</button>`).join(""):""}</div>`:"")+
-  (order.length?order.map(k=>{const r=rec(groups[k]),bn=groups[k].filter(isBye).length;return `<div class="tg"><h3>${esc(k)}</h3><span>${r.w}W–${r.l}L · ${groups[k].length} round${groups[k].length===1?"":"s"}${bn?` (${bn} BYE)`:""}</span></div>`+groups[k].sort((a,b)=>a.ts-b.ts).map(card).join("")}).join(""):`<div class="pn empty"><b>Nothing matches</b>Try a different search or filter.</div>`);
+  (order.length?order.map(k=>{const r=rec(groups[k]),bn=groups[k].filter(isBye).length;return `<div class="tg"><h3>${esc(k)}</h3><span>${r.w}W–${r.l}L · ${groups[k].length} round${groups[k].length===1?"":"s"}${bn?` (${bn} BYE)`:""}</span></div>`+(TL.enabled?byTime(groups[k]):groups[k].sort((a,b)=>a.ts-b.ts)).map(card).join("")}).join(""):`<div class="pn empty"><b>Nothing matches</b>Try a different search or filter.</div>`);
   $("#exp").onclick=exportCsv;
   $("#view").querySelectorAll("[data-jf]").forEach(b=>b.onclick=()=>{jf=b.dataset.jf;vLog()});
   $("#view").querySelectorAll("[data-sf]").forEach(b=>b.onclick=()=>{sf=b.dataset.sf;vLog()});
