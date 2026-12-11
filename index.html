@@ -1901,7 +1901,7 @@ function vDash(){
     <button type="button" class="qcard" data-go="stats"><b>Read Insights</b><span>Trends, radar &amp; fixes</span></button>
     <button type="button" class="qcard" data-go="cases"><b>Prep Cases</b><span>Timestamps &amp; RFD tips</span></button>
   </div>`;
-  $("#view").innerHTML=head("Dashboard",`Welcome back, ${esc(name)}`,has?`${roundsOf(B).length} round${roundsOf(B).length>1?"s":""}${byes.length?` (${byes.length} BYE${byes.length>1?"":"s"})`:""} across ${tours} tournament${tours>1?"s":""}.`:"Import your first tournament to see your record, patterns and judges here.")+nudge()+qnav+setup+tiles+focus+(has?`<div class="dgrid">${prep}${recent}</div>`:prep)+
+  $("#view").innerHTML=head("Dashboard",`Welcome back, ${esc(name)}`,has?`${roundsOf(B).length} round${roundsOf(B).length>1?"s":""}${byes.length?` (${byes.length} BYE${byes.length>1?"":"s"})`:""} across ${tours} tournament${tours>1?"s":""}.`:"Import your first tournament to see your record, patterns and judges here.")+nudge()+qnav+tiles+setup+focus+(has?`<div class="dgrid">${prep}${recent}</div>`:prep)+
   `<p style="text-align:center;margin:22px 0 0"><button class="lnk" data-go="welcome" type="button">See the home page</button></p>`;
   $("#view").querySelectorAll("[data-go]").forEach(b=>b.onclick=()=>go(b.dataset.go));
   $("#view").querySelectorAll("[data-openb]").forEach(b=>b.onclick=()=>{

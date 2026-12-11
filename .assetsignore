@@ -13,3 +13,4 @@ package-lock.json
 bun.lock
 server.js
 metadata.json
+.saved-versions
