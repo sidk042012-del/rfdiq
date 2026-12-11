@@ -473,6 +473,34 @@ footer.ft{margin-top:56px;padding-top:20px;border-top:1px solid var(--line);colo
 .proof h2{font:700 clamp(22px,3.4vw,32px)/1.15 var(--fd);letter-spacing:-.02em;margin:6px 0 8px}
 .proof p{color:var(--mu);margin:0 auto;max-width:52ch}
 .adm{margin-top:18px}
+/* ---------- navigation clarity & insights jump bar ---------- */
+.backbar{margin:0 0 12px}
+.subtabs{display:inline-flex;flex-wrap:wrap;gap:4px;padding:4px;border:1px solid var(--line2);border-radius:12px;background:var(--bg2);margin:0 0 16px;max-width:100%}
+.subtabs button{display:inline-flex;align-items:center;gap:7px;border:0;background:transparent;color:var(--mu);font:600 13px var(--fb);padding:8px 14px;border-radius:9px;cursor:pointer;white-space:nowrap}
+.subtabs button:hover{color:var(--tx)}
+.subtabs button.on{color:var(--on-ac);background:linear-gradient(135deg,var(--ac),var(--ac2));box-shadow:0 6px 18px -8px var(--ac)}
+.subtabs button em{font:600 10.5px var(--fm);font-style:normal;padding:1px 6px;border-radius:99px;background:color-mix(in srgb,currentColor 16%,transparent)}
+.qnav{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:0 0 14px}
+@media(max-width:760px){.qnav{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.qcard{text-align:left;border:1px solid var(--line);border-radius:14px;padding:13px 14px;background:linear-gradient(180deg,var(--panel2),var(--panel));color:var(--tx);cursor:pointer;display:flex;flex-direction:column;gap:3px;transition:border-color .15s,transform .15s}
+.qcard:hover{border-color:var(--ac);transform:translateY(-1px)}
+.qcard b{font:600 14.5px var(--fd);color:var(--tx)}
+.qcard span{font-size:12.5px;color:var(--mu);line-height:1.35}
+.dgrid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px;align-items:start}
+@media(max-width:820px){.dgrid{grid-template-columns:minmax(0,1fr)}}
+.dgrid>.pn{margin-bottom:0}
+.rr-btn{width:100%;background:none;border:0;border-top:1px solid var(--line);color:inherit;font:inherit;text-align:left;cursor:pointer;padding:10px 6px;border-radius:8px;transition:background .12s}
+.rr-btn:hover{background:color-mix(in srgb,var(--ac) 8%,transparent)}
+.case-split{display:grid;grid-template-columns:minmax(0,1fr);gap:14px}
+.case-split.both{grid-template-columns:repeat(2,minmax(0,1fr))}
+@media(max-width:860px){.case-split.both{grid-template-columns:minmax(0,1fr)}}
+.jbar{border:1px solid var(--line2);border-radius:16px;padding:12px 14px;margin:0 0 16px;background:linear-gradient(180deg,var(--panel2),var(--panel));display:flex;align-items:center;gap:12px;flex-wrap:nowrap}
+.jbar-lbl{font:700 14.5px var(--fd);letter-spacing:-.01em;color:var(--tx);white-space:nowrap;flex:none}
+.jbar-btns{display:flex;align-items:center;gap:7px;flex:1;min-width:0;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}
+.jbar-btns::-webkit-scrollbar{display:none}
+.jjump{font:600 14px var(--fb);padding:10px 14px;border-radius:11px;border:1px solid var(--line2);background:var(--bg2);color:var(--tx);cursor:pointer;white-space:nowrap;flex:none;transition:border-color .15s,color .15s,background .15s}
+.jjump:hover{border-color:var(--ac);color:var(--ac);background:color-mix(in srgb,var(--ac) 10%,var(--bg2))}
+#ins-pts,#ins-shift,#ins-radar,#ins-themes,#ins-splits,#ins-summary{scroll-margin-top:132px}
 </style>
 
 </head><body>
@@ -495,13 +523,13 @@ const TABS=["home","imp","log","stats","judges","cases"];
 const ROUTES=[...TABS,"welcome","add","start","plans","checkout","auth"];
 const esc=s=>String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const $=s=>document.querySelector(s);
-let B=[],mode="load",tab="home",draft={},editId=null,byeDraft={},filter="",rf="all",imp=null,J={},P=null;
+let B=[],mode="load",tab="home",draft={},editId=null,byeDraft={},filter="",rf="all",tf="all",imp=null,J={},P=null;
 const defCases=()=>({aff:{text:"",wpm:155,min:6},neg:{text:"",wpm:155,min:6}});
 let CASES=defCases();
 const defTL=()=>({enabled:false,order:[]});
-let TL=defTL(),ptView="rounds";
+let TL=defTL(),ptView="rounds",impTab="import",caseTab="aff";
 const OPEN=new Set(),COLL=new Set();
-let jf="all",sf="all",ff="all",jq="",js="n";
+let jf="all",sf="all",ff="all",jq="",js="n",jtf="all";
 /* Plan settings. Everything marked TBD is a placeholder to decide later. */
 const CFG={freeBallots:15,nudgeAt:.7,proPrice:8,teamPrice:25,annualMonths:10};
 const jk=n=>String(n||"").trim().toLowerCase();
@@ -515,26 +543,62 @@ const RM=()=>matchMedia("(prefers-reduced-motion:reduce)").matches;
 
 /* storage: Supabase (real accounts, row-level security) */
 const CONF=window.RFDIQ_CONFIG||{};
-let SB=null,USER=null,RECOVERY=false,DEB=null;
+let SB=null,USER=null,RECOVERY=false,DEB=null,sessSeq=0,loadingUid=null,offlineCache=false,lastLoadSess=null,netErrMsg="";
+let _sbLock=Promise.resolve();
+const tabLock=(_n,_t,fn)=>{const p=_sbLock.then(()=>fn(),()=>fn());_sbLock=p.catch(()=>{});return p};
 const limitErr=e=>/free_limit/.test(String((e&&e.message)||e||""));
+const isNetErr=e=>/failed to fetch|networkerror|load failed|network request failed|fetch/i.test(String((e&&(e.message||e.details||e.hint||e))||""));
+async function sbRetry(fn,tries=3){
+  let last=null;
+  for(let i=0;i<tries;i++){
+    try{
+      const res=await fn();
+      if(!res||!res.error||!isNetErr(res.error)||i===tries-1)return res;
+      last=res;
+    }catch(e){
+      if(!isNetErr(e)||i===tries-1)throw e;
+      last={error:e};
+    }
+    await new Promise(r=>setTimeout(r,350*(i+1)));
+  }
+  return last;
+}
+function saveCache(uid){
+  if(!uid)return;
+  try{localStorage.setItem("rfdiq_cache_"+uid,JSON.stringify({P,B,J,CASES,TL,at:Date.now()}))}catch(e){}
+}
+function loadCache(uid){
+  if(!uid)return null;
+  try{
+    const raw=localStorage.getItem("rfdiq_cache_"+uid);
+    if(!raw)return null;
+    const c=JSON.parse(raw);
+    if(!c||typeof c!=="object")return null;
+    return c;
+  }catch(e){return null}
+}
+function clearCache(uid){
+  if(!uid)return;
+  try{localStorage.removeItem("rfdiq_cache_"+uid)}catch(e){}
+}
 async function saveMany(list){
   if(!USER||!list.length)return false;
   const {error}=await SB.from("ballots").upsert(list.map(b=>({user_id:USER.id,id:b.id,data:b})));
   if(error){if(limitErr(error))paywall({need:list.length});else toast("Could not save. Try again.");return false}
-  const ids=new Set(list.map(b=>b.id));B=B.filter(x=>!ids.has(x.id)).concat(list);render();return true;
+  const ids=new Set(list.map(b=>b.id));B=B.filter(x=>!ids.has(x.id)).concat(list);saveCache(USER.id);render();return true;
 }
 async function save(b){return saveMany([b])}
 async function del(id){
   if(!USER)return;
   const {error}=await SB.from("ballots").delete().eq("user_id",USER.id).eq("id",id);
   if(error){toast("Could not delete. Try again.");return}
-  B=B.filter(x=>x.id!==id);render();
+  B=B.filter(x=>x.id!==id);saveCache(USER.id);render();
 }
 async function saveJ(j){
   if(!USER)return;
   const {error}=await SB.from("judges").upsert({user_id:USER.id,key:j.key,data:j});
   if(error){toast("Could not save. Try again.");return}
-  J[j.key]=j;render();
+  J[j.key]=j;saveCache(USER.id);render();
 }
 function cacheCases(){
   if(!USER)return;
@@ -546,6 +610,7 @@ async function saveCases(silent){
   const payload={kind:"cases",key:"__cases__",aff:CASES.aff,neg:CASES.neg,updatedAt:Date.now()};
   const {error}=await SB.from("judges").upsert({user_id:USER.id,key:"__cases__",data:payload});
   if(error){if(!silent)toast("Saved on this device, could not sync.");return false}
+  saveCache(USER.id);
   if(!silent)toast("Case saved.");
   return true;
 }
@@ -559,16 +624,17 @@ async function saveTL(silent){
   const payload={kind:"timeline",key:"__timeline__",enabled:!!TL.enabled,order:TL.order,updatedAt:Date.now()};
   const {error}=await SB.from("judges").upsert({user_id:USER.id,key:"__timeline__",data:payload});
   if(error){if(!silent)toast("Saved on this device, could not sync.");return false}
+  saveCache(USER.id);
   if(!silent)toast("Timeline updated.");
   return true;
 }
 async function loadAll(){
   const uid=USER.id;
   const [p,bl,jl,sb]=await Promise.all([
-    SB.from("profiles").select("*").eq("id",uid).maybeSingle(),
-    SB.from("ballots").select("data").eq("user_id",uid).order("created_at",{ascending:true}).limit(5000),
-    SB.from("judges").select("data").eq("user_id",uid).limit(5000),
-    SB.from("subscriptions").select("*").eq("user_id",uid).maybeSingle()]);
+    sbRetry(()=>SB.from("profiles").select("*").eq("id",uid).maybeSingle()),
+    sbRetry(()=>SB.from("ballots").select("data").eq("user_id",uid).order("created_at",{ascending:true}).limit(5000)),
+    sbRetry(()=>SB.from("judges").select("data").eq("user_id",uid).limit(5000)),
+    sbRetry(()=>SB.from("subscriptions").select("*").eq("user_id",uid).maybeSingle())]);
   if(p.error||bl.error||jl.error)throw (p.error||bl.error||jl.error);
   B=(bl.data||[]).map(r=>r.data);J={};let lc=null,lt=null;
   (jl.data||[]).forEach(r=>{
@@ -576,7 +642,7 @@ async function loadAll(){
     else if(r.data&&r.data.kind==="timeline")lt=r.data;
     else if(r.data&&r.data.key)J[r.data.key]=r.data;
   });
-  const sub=sb.data,pro=!!sub&&["active","trialing"].includes(sub.status);
+  const sub=sb&&!sb.error?sb.data:null,pro=!!sub&&["active","trialing"].includes(sub.status);
   P=p.data?{kind:"profile",name:p.data.name,email:p.data.email||USER.email,role:p.data.role,school:p.data.school,events:p.data.events||[],goals:p.data.goals||[],notify:!!p.data.notify,plan:pro?"pro":"free",billing:sub&&sub.interval==="year"?"yr":"mo",hasBilling:!!(sub&&sub.stripe_customer_id)}:null;
   const evs=(P&&P.events)||[];
   const dMinA=evs.includes("PF")?4:evs.includes("Policy")?8:6;
@@ -588,14 +654,54 @@ async function loadAll(){
   };
   if(!lt){try{lt=JSON.parse(localStorage.getItem("rfdiq_tl_"+uid)||"null")}catch(e){}}
   TL={enabled:!!(lt&&lt.enabled),order:Array.isArray(lt&&lt.order)?lt.order:[]};
+  saveCache(uid);
 }
 async function applySession(sess){
-  if(!sess||!sess.user){USER=null;B=[];J={};P=null;CASES=defCases();TL=defTL();mode="out";status("Signed out","local");render();return}
+  const seq=++sessSeq;
+  if(!sess||!sess.user){
+    const prevUid=USER&&USER.id;
+    USER=null;loadingUid=null;offlineCache=false;lastLoadSess=null;netErrMsg="";
+    B=[];J={};P=null;CASES=defCases();TL=defTL();mode="out";
+    if(prevUid)clearCache(prevUid);
+    status("Signed out","local");render();return;
+  }
+  lastLoadSess=sess;
+  loadingUid=sess.user.id;
   USER=sess.user;
-  try{await loadAll();mode="db";status("Synced","ok");$("#pill").title="Your ballots are private to your account and synced across your devices"}
-  catch(e){mode="out";USER=null;const why=String((e&&(e.message||e.details))||"unknown error").slice(0,140);try{console.error("OffFlow load error",e)}catch(x){}status("Could not load your data","local");toast("Could not load your data: "+why)}
+  try{
+    await loadAll();
+    if(seq!==sessSeq)return;
+    loadingUid=null;offlineCache=false;netErrMsg="";
+    mode="db";status("Synced","ok");$("#pill").title="Your ballots are private to your account and synced across your devices";
+  }catch(e){
+    if(seq!==sessSeq)return;
+    loadingUid=null;
+    const net=isNetErr(e);
+    if(net){
+      const cached=loadCache(sess.user.id);
+      if(cached&&cached.P){
+        P=cached.P;B=Array.isArray(cached.B)?cached.B:[];J=cached.J||{};
+        CASES=cached.CASES||defCases();TL=cached.TL||defTL();
+        offlineCache=true;mode="db";netErrMsg="";
+        status("Offline · cached","local");
+        toast("Connection hiccup — showing your saved data.");
+        render();return;
+      }
+      offlineCache=false;mode="net_err";
+      netErrMsg="Could not reach the database right now. Check your connection and tap Retry.";
+      try{console.warn("OffFlow load warning (network):",e&&e.message||e)}catch(x){}
+      status("Connection issue","local");
+      toast("Connection issue — tap Retry to load your account.");
+      render();return;
+    }
+    mode="out";USER=null;offlineCache=false;
+    const why=String((e&&(e.message||e.details))||"unknown error").slice(0,140);
+    try{console.warn("OffFlow load warning:",e)}catch(x){}
+    status("Could not load your data","local");toast("Could not load your data: "+why);
+  }
   render();
 }
+window.addEventListener("online",()=>{if((offlineCache||mode==="net_err")&&lastLoadSess)applySession(lastLoadSess)});
 async function logOut(){try{await SB.auth.signOut()}catch(e){}await applySession(null);go("home")}
 
 /* parsing pasted ballots (best effort; always editable) */
@@ -1069,14 +1175,42 @@ function go(t){tab=t;render();window.scrollTo(0,0);try{if(location.hash!=="#"+t)
 window.addEventListener("hashchange",()=>{const h=location.hash.slice(1);if(ROUTES.includes(h)&&h!==tab){tab=h;render()}});
 {const h=location.hash.slice(1);if(ROUTES.includes(h))tab=h}
 const gated=()=>mode!=="db";
+function backBar(to,lbl){return `<div class="backbar"><button type="button" class="lnk" data-back="${esc(to)}">← ${esc(lbl)}</button></div>`}
+function vNetErr(){
+  $("#view").innerHTML=`<div class="startg" style="margin-top:8px"><div><p class="eyebrow">Connection issue</p><h2>Could not load your account data</h2><p class="lead">${esc(netErrMsg||"Could not reach the database right now. Your ballots are safe—check your internet connection and try again.")}</p></div>
+  <div class="pn"><div class="acts" style="margin-top:0"><button class="btn" id="ne-retry" type="button">Retry connection</button><button class="btn ghost" id="ne-out" type="button">Log out</button></div></div></div>`;
+  $("#ne-retry").onclick=async e=>{
+    const b=e.currentTarget;b.disabled=true;b.textContent="Retrying…";
+    await applySession(lastLoadSess||(USER?{user:USER}:null));
+  };
+  $("#ne-out").onclick=logOut;
+}
 function render(){
   if(mode==="load")return;
-  const L={home:"Home",imp:"Import",log:"Ballots",judges:"Judges",cases:"Case",stats:"Insights"};
-  $("#nav").innerHTML='<div class="seg">'+TABS.map(k=>`<button class="${tab===k?"on":""}" data-t="${k}" ${tab===k?'aria-current="page"':""}>${IC[k]}<span>${L[k]}</span>${k==="log"&&B.length?`<span class="n">${B.length}</span>`:""}</button>`).join("")+"</div>";
-  $("#nav").querySelectorAll("button").forEach(b=>b.onclick=()=>go(b.dataset.t));
+  const signedIn=!gated()&&!!P;
+  if(signedIn){
+    const L={home:"Dashboard",imp:"Import",log:"Ballots",judges:"Judges",cases:"Case",stats:"Insights"};
+    const activeTab=tab==="add"?"imp":tab;
+    $("#nav").innerHTML='<div class="seg">'+TABS.map(k=>`<button class="${activeTab===k?"on":""}" data-t="${k}" ${activeTab===k?'aria-current="page"':""}>${IC[k]}<span>${L[k]}</span>${k==="log"&&B.length?`<span class="n">${B.length}</span>`:""}</button>`).join("")+"</div>";
+    $("#nav").querySelectorAll("button").forEach(b=>b.onclick=()=>go(b.dataset.t));
+  }else{
+    const pub=[["home","Overview",""],["decoder","Decoder","#decoder"],["how","How it works","#how"],["plans","Pricing","#pricing"]];
+    $("#nav").innerHTML='<div class="seg">'+pub.map(([k,lbl,sec])=>{
+      const on=(k==="home"&&(tab==="home"||tab==="welcome"))||(k==="plans"&&tab==="plans");
+      return `<button type="button" class="${on?"on":""}" data-pub="${k}" data-sec="${sec}" ${on?'aria-current="page"':""}><span>${lbl}</span></button>`;
+    }).join("")+"</div>";
+    $("#nav").querySelectorAll("button").forEach(b=>b.onclick=()=>{
+      const k=b.dataset.pub,sec=b.dataset.sec;
+      if(k==="plans"&&tab!=="home"&&tab!=="welcome"){go("plans");return}
+      if(tab!=="home"&&tab!=="welcome"){go("home");if(sec)setTimeout(()=>{const el=$(sec);if(el)el.scrollIntoView({behavior:RM()?"auto":"smooth"})},60);return}
+      if(sec){const el=$(sec);if(el)el.scrollIntoView({behavior:RM()?"auto":"smooth"})}
+      else window.scrollTo({top:0,behavior:RM()?"auto":"smooth"});
+    });
+  }
   $("#view").dataset.t=tab==="welcome"?"home":(tab==="home"&&mode==="db"&&P)?"dash":tab;
   if(tab!=="add")editId=null;
   drawAcct();
+  if(mode==="net_err"&&!["welcome","plans"].includes(tab)){vNetErr();return}
   if(RECOVERY)tab="auth";
   if(gated()&&["start","checkout"].includes(tab))tab="auth";
   if(["imp","add","log","judges","cases","stats"].includes(tab)&&(gated()||!P)){vGate();return}
@@ -1226,6 +1360,7 @@ document.addEventListener("keydown",e=>{if(e.key==="Escape")closeModal()});
 document.addEventListener("click",e=>{
   if(e.target.id==="modal")closeModal();
   if(e.target.closest&&e.target.closest("[data-up]")){closeModal();go("plans")}
+  const bk=e.target.closest&&e.target.closest("[data-back]");if(bk)go(bk.dataset.back);
 });
 function paywall(o){
   const r=room();
@@ -1245,7 +1380,7 @@ async function importList(l){
   await run(l);return true;
 }
 function vPlans(){
-  $("#view").innerHTML=head("Plans","Simple pricing","Start free. Upgrade when you outgrow it. Prices are shown in USD.")+nudge()+plansHtml()+
+  $("#view").innerHTML=backBar("home",P?"Back to Dashboard":"Back to Home")+head("Plans","Simple pricing","Start free. Upgrade when you outgrow it. Prices are shown in USD.")+nudge()+plansHtml()+
   `<div class="acct-note" style="margin-top:20px"><b>Secure payments by Stripe.</b> Cancel any time from your account. Your card details never touch OffFlow.</div>`;
   bindPlans();
 }
@@ -1253,7 +1388,7 @@ function vCheckout(){
   if(!P){st.plan="pro";go("start");return}
   if(plan()==="pro"){go("start");return}
   const total=planTotal("pro");
-  $("#view").innerHTML=head("Checkout","Upgrade to Pro","Review your order.")+`<div class="startg"><div class="pn"><div class="sum"><div><span>OffFlow Pro</span><b>${money(CFG.proPrice)} / month</b></div><div><span>Billing</span><b>${bill==="yr"?"Yearly":"Monthly"}</b></div><div><span>Due today</span><b>${money(total)}</b></div></div>
+  $("#view").innerHTML=backBar("plans","Back to Plans")+head("Checkout","Upgrade to Pro","Review your order.")+`<div class="startg"><div class="pn"><div class="sum"><div><span>OffFlow Pro</span><b>${money(CFG.proPrice)} / month</b></div><div><span>Billing</span><b>${bill==="yr"?"Yearly":"Monthly"}</b></div><div><span>Due today</span><b>${money(total)}</b></div></div>
   <div class="billtog" style="margin:14px 0 0"><button data-bill="mo" class="${bill==="mo"?"on":""}">Monthly</button><button data-bill="yr" class="${bill==="yr"?"on":""}">Yearly<em>2 months free</em></button></div></div>
   <div class="pn"><h2 style="font-size:18px">Secure checkout</h2><p class="lead" style="margin-bottom:12px">You will finish on Stripe's secure payment page. Cancel any time from your account.</p>
   <div class="acts"><button class="btn" id="co-go">Continue to payment</button><button class="btn ghost" id="co-back">Back to plans</button></div></div></div>`;
@@ -1285,16 +1420,18 @@ async function saveP(p){
   const row={id:USER.id,email:USER.email,name:p.name||"",role:p.role||"Competitor",school:p.school||"",events:p.events||[],goals:p.goals||[],notify:!!p.notify};
   const {error}=await SB.from("profiles").upsert(row);
   if(error){toast("Could not save. Try again.");return false}
-  P={...(P||{}),...p,email:USER.email};drawAcct();return true;
+  P={...(P||{}),...p,email:USER.email};saveCache(USER.id);drawAcct();return true;
 }
 function drawAcct(){
   const a=$("#acct");if(!a)return;
   let h=`<button class="lnk" id="pr">Pricing</button>`;
   if(mode==="db"&&P)h+=`<button class="av" id="av" aria-label="Your profile"><i>${esc(initials(P.name))}</i><span>${esc(String(P.name).split(" ")[0])}${plan()==="pro"?" · Pro":""}</span></button>`;
   else if(mode==="db")h+=`<button class="btn sm" id="gs" style="margin:0">Finish setup</button>`;
+  else if(mode==="net_err")h+=`<button class="btn sm ghost" id="ne-hdr" type="button" style="margin:0">Retry sync</button>`;
   else if(mode==="out")h+=`<button class="lnk" id="hd-login">Log in</button><button class="btn sm" id="gs" style="margin:0">Get started</button>`;
   a.innerHTML=h;
   $("#pr").onclick=()=>go("plans");
+  const neh=$("#ne-hdr");if(neh)neh.onclick=()=>applySession(lastLoadSess||(USER?{user:USER}:null));
   const lg=$("#hd-login");if(lg)lg.onclick=()=>{au.m="login";go("auth")};
   const g=$("#av")||$("#gs");if(g)g.onclick=()=>{if(mode!=="db"){au.m="signup";go("auth")}else go("start")};
 }
@@ -1310,7 +1447,7 @@ function vStart(){
   if(gated()){vAuth();return}
   if(USER)st.email=USER.email;
   if(P&&!st.edit){
-    $("#view").innerHTML=`<div class="pn"><div class="prof"><div class="bigav">${esc(initials(P.name))}</div><div><p class="eyebrow" style="margin:0 0 4px">Your account</p><h2>${esc(P.name)}</h2><span class="chip ty t-Tech">${esc(P.role||"Competitor")}</span> <span class="chip ${plan()==="pro"?"W":""}">${plan()==="pro"?"Pro":"Free plan"}</span>${P.school?` <span class="chip">${esc(P.school)}</span>`:""}</div></div>
+    $("#view").innerHTML=backBar("home","Back to Dashboard")+`<div class="pn"><div class="prof"><div class="bigav">${esc(initials(P.name))}</div><div><p class="eyebrow" style="margin:0 0 4px">Your account</p><h2>${esc(P.name)}</h2><span class="chip ty t-Tech">${esc(P.role||"Competitor")}</span> <span class="chip ${plan()==="pro"?"W":""}">${plan()==="pro"?"Pro":"Free plan"}</span>${P.school?` <span class="chip">${esc(P.school)}</span>`:""}</div></div>
     ${P.email?`<div class="lb">Email</div><p style="margin:0">${esc(P.email)}</p>`:""}
     ${(P.events&&P.events.length)?`<div class="lb">Events</div><div class="words" style="margin-top:0">${P.events.map(e=>`<span class="chip">${esc(e)}</span>`).join("")}</div>`:""}
     ${(P.goals&&P.goals.length)?`<div class="lb">Goals</div><div class="words" style="margin-top:0">${P.goals.map(e=>`<span class="chip ty t-Flow">${esc(e)}</span>`).join("")}</div>`:""}
@@ -1425,7 +1562,7 @@ function vAuth(){
   }
   const T={signup:["Get started","Create your free account","Free for up to "+CFG.freeBallots+" ballots. No card needed."],login:["Welcome back","Log in","Pick up where you left off."],forgot:["Reset password","Forgot your password?","Enter your email and we will send you a reset link."],reset:["New password","Choose a new password","Pick something at least 8 characters long."]}[m];
   const showEmail=m!=="reset",showPw=m!=="forgot";
-  $("#view").innerHTML=`<div class="startg" style="margin-top:8px"><div><p class="eyebrow">${T[0]}</p><h2>${T[1]}</h2><p class="lead">${T[2]}</p>
+  $("#view").innerHTML=backBar("home",P?"Back to Dashboard":"Back to Home")+`<div class="startg" style="margin-top:8px"><div><p class="eyebrow">${T[0]}</p><h2>${T[1]}</h2><p class="lead">${T[2]}</p>
     <ul class="perks"><li><i>1</i><div><b>A private ballot history</b>Only you can see what is in your account.</div></li><li><i>2</i><div><b>Judge records and paradigms</b>See how you do against lay, flow and tech judges.</div></li><li><i>3</i><div><b>Patterns in your comments</b>Know what to fix before the next round.</div></li></ul></div>
     <form class="pn" id="a-form" novalidate>
     ${showEmail?`<label for="a-email" class="lb" style="margin-top:0">Email</label><input id="a-email" type="email" autocomplete="email" inputmode="email" placeholder="you@example.com">`:""}
@@ -1484,6 +1621,13 @@ function review(){
   <div class="lb">Preview</div><div class="pv">`+
   imp.list.map(b=>`<div class="pvr"><span class="rd" style="width:56px">${esc(rshort(b.round))}</span><div class="m"><b>${esc(b.event)}</b><small>${esc(b.side)} vs ${esc(b.opp)} · Judge ${esc(b.judge)}</small></div><span class="chip ${b.result==="Win"?"W":"L"}">${esc(b.result||"–")}</span></div>`).join("")+`</div>`;
 }
+function impSubtabs(cur,byeCount){
+  return `<div class="subtabs" role="tablist" aria-label="Import options">
+    <button type="button" role="tab" aria-selected="${cur==="import"}" class="${cur==="import"?"on":""}" data-impt="import">SpeechWire import</button>
+    <button type="button" role="tab" aria-selected="${cur==="add"}" class="${cur==="add"?"on":""}" data-impt="add">Add one ballot</button>
+    <button type="button" role="tab" aria-selected="${cur==="bye"}" class="${cur==="bye"?"on":""}" data-impt="bye">Record a BYE${byeCount?` <em>${byeCount}</em>`:""}</button>
+  </div>`;
+}
 function vImp(){
   const L=imp&&imp.list;
   const byes=B.filter(isBye).slice().sort((a,b)=>(b.ts||0)-(a.ts||0));
@@ -1496,7 +1640,7 @@ function vImp(){
   const defNote=byeDraft.note||"";
   const byeListHtml=byes.length?`<div class="lb" style="margin-top:16px">Recorded BYEs (${byes.length})</div><div class="pv">`+
     byes.map(b=>`<div class="pvr"><span class="rd" style="width:56px">${esc(rshort(b.round))}</span><div class="m"><b>${esc(b.tournament||"Untitled tournament")}</b><small>${esc([b.event||"BYE",b.comments].filter(Boolean).join(" · "))}</small></div><span class="chip">BYE</span>${b.result?`<span class="chip ${b.result==="Win"?"W":""}">${esc(b.result)}</span>`:""}<button class="btn sm ghost danger" type="button" data-bdel="${esc(b.id)}">Delete</button></div>`).join("")+`</div>`:"";
-  const byeSec=`<div class="pn"><div class="tg" style="margin:0 0 6px"><h3>BYEs</h3><span>not counted as RFDs</span></div>
+  const byeSec=`<div class="pn"><div class="tg" style="margin:0 0 6px"><h3>Record a BYE</h3><span>not counted as RFDs</span></div>
   <p class="hint" style="margin:0 0 12px">Log rounds where you had a BYE to keep your tournament record accurate without counting them as judged RFDs, speaker points, or comment insights.</p>
   <label for="bye-tour">Tournament</label><input id="bye-tour" list="btl" placeholder="Tournament name" value="${esc(defTour)}"><datalist id="btl">${tours.map(t=>`<option value="${esc(t)}">`).join("")}</datalist>
   <div class="g3"><div><label for="bye-ev">Event</label><input id="bye-ev" list="bevl" placeholder="e.g. LD" value="${esc(defEv)}"><datalist id="bevl">${EV.map(e=>`<option>${e}</option>`).join("")}</datalist></div>
@@ -1505,41 +1649,49 @@ function vImp(){
   <label for="bye-note">Note (optional)</label><input id="bye-note" placeholder="Optional note (not scored as RFD)" value="${esc(defNote)}">
   <div class="acts"><button class="btn" id="bye-add" type="button">Add BYE</button>${byes.length?`<button class="btn ghost" id="bye-log" type="button">View in Ballots</button>`:""}</div>
   ${byeListHtml}</div>`;
-  $("#view").innerHTML=head("Step 1","Import a tournament","Copy your whole SpeechWire eBallots page and paste it here. Rounds, judges, results, points and comments fill in on their own.")+nudge()+
-  `<div class="pn"><ul class="steps"><li><i>1</i>Open your eBallots page</li><li><i>2</i>Select all and copy</li><li><i>3</i>Paste below</li></ul>
+  const impSec=`<div class="pn"><ul class="steps"><li><i>1</i>Open your eBallots page</li><li><i>2</i>Select all and copy</li><li><i>3</i>Paste below</li></ul>
   <label for="raw" class="lb" style="margin-top:0">SpeechWire page</label><textarea id="raw" class="drop" placeholder="Paste here. It reads automatically."></textarea>
   <div class="acts"><button class="btn" id="go">Read ballots</button><button class="btn ghost" id="toadd">Add one ballot by hand</button></div>
-  <p class="hint">${imp&&!L.length?"No ballots found in that paste. Make sure you copied the whole page, including the round headers.":"Pasting the same tournament again updates its ballots without duplicates."}</p></div>`+(L&&L.length?review():"")+byeSec;
+  <p class="hint">${imp&&!L.length?"No ballots found in that paste. Make sure you copied the whole page, including the round headers.":"Pasting the same tournament again updates its ballots without duplicates."}</p></div>`+(L&&L.length?review():"");
+  $("#view").innerHTML=head("Import","Import & add rounds","Paste a whole SpeechWire eBallots page, add a single ballot by hand, or log a BYE round.")+nudge()+impSubtabs(impTab,byes.length)+(impTab==="bye"?byeSec:impSec);
+  $("#view").querySelectorAll("[data-impt]").forEach(b=>b.onclick=()=>{
+    const k=b.dataset.impt;
+    if(k==="add"){go("add");return}
+    impTab=k;vImp();
+  });
+  if(impTab==="bye"){
+    const keepBye=()=>{byeDraft={tournament:$("#bye-tour").value,event:$("#bye-ev").value,round:$("#bye-rd").value,result:$("#bye-res").value,note:$("#bye-note").value}};
+    ["bye-tour","bye-ev","bye-rd","bye-res","bye-note"].forEach(id=>{const el=$("#"+id);if(el)el.oninput=el.onchange=keepBye});
+    $("#bye-add").onclick=async()=>{
+      keepBye();
+      const tn=byeDraft.tournament.trim();
+      if(!tn&&!byeDraft.round.trim()){toast("Add at least a tournament or round.");$("#bye-tour").focus();return}
+      if(plan()==="free"&&room()<1){paywall({need:1});return}
+      const td=tn?(B.find(x=>x.tournament&&x.tournament.trim().toLowerCase()===tn.toLowerCase()&&x.date)||{}).date||"":"";
+      const b={id:"bye"+Date.now(),ts:Date.now(),bye:true,tournament:tn,date:td,event:byeDraft.event.trim(),round:byeDraft.round.trim(),side:"",judge:"",judgeOrg:"",jtype:"",result:byeDraft.result||"Win",rank:"",points:"",opp:"BYE",comments:byeDraft.note.trim(),rfd:""};
+      byeDraft={tournament:byeDraft.tournament,event:byeDraft.event,round:"",result:"Win",note:""};
+      const ok=await save(b);
+      if(ok)toast("BYE recorded.");
+    };
+    const bl=$("#bye-log");if(bl)bl.onclick=()=>go("log");
+    $("#view").querySelectorAll("[data-bdel]").forEach(x=>x.onclick=()=>{
+      if(x.dataset.arm){del(x.dataset.bdel);return}
+      x.dataset.arm="1";x.textContent="Tap again";setTimeout(()=>{if(x.isConnected){delete x.dataset.arm;x.textContent="Delete"}},3500);
+    });
+    return;
+  }
   const run=()=>{if(!$("#raw").value.trim())return;imp=parseAll($("#raw").value);vImp()};
   $("#go").onclick=run;$("#raw").onpaste=()=>setTimeout(run,50);$("#toadd").onclick=()=>go("add");
   $("#view").querySelectorAll("[data-jt]").forEach(s=>s.onchange=()=>{imp.types[s.dataset.jt]=s.value});
   const d=$("#doimp");
   if(d)d.onclick=async()=>{const l=imp.list.map(b=>({...b,jtype:imp.types[jk(b.judge)]||"Unknown"}));d.disabled=true;d.textContent="Importing\u2026";const done=await importList(l);if(done)imp=null;else{d.disabled=false;d.textContent="Import "+l.length+" ballots"}};
-  const keepBye=()=>{byeDraft={tournament:$("#bye-tour").value,event:$("#bye-ev").value,round:$("#bye-rd").value,result:$("#bye-res").value,note:$("#bye-note").value}};
-  ["bye-tour","bye-ev","bye-rd","bye-res","bye-note"].forEach(id=>{const el=$("#"+id);if(el)el.oninput=el.onchange=keepBye});
-  $("#bye-add").onclick=async()=>{
-    keepBye();
-    const tn=byeDraft.tournament.trim();
-    if(!tn&&!byeDraft.round.trim()){toast("Add at least a tournament or round.");$("#bye-tour").focus();return}
-    if(plan()==="free"&&room()<1){paywall({need:1});return}
-    const td=tn?(B.find(x=>x.tournament&&x.tournament.trim().toLowerCase()===tn.toLowerCase()&&x.date)||{}).date||"":"";
-    const b={id:"bye"+Date.now(),ts:Date.now(),bye:true,tournament:tn,date:td,event:byeDraft.event.trim(),round:byeDraft.round.trim(),side:"",judge:"",judgeOrg:"",jtype:"",result:byeDraft.result||"Win",rank:"",points:"",opp:"BYE",comments:byeDraft.note.trim(),rfd:""};
-    byeDraft={tournament:byeDraft.tournament,event:byeDraft.event,round:"",result:"Win",note:""};
-    const ok=await save(b);
-    if(ok)toast("BYE recorded.");
-  };
-  const bl=$("#bye-log");if(bl)bl.onclick=()=>go("log");
-  $("#view").querySelectorAll("[data-bdel]").forEach(x=>x.onclick=()=>{
-    if(x.dataset.arm){del(x.dataset.bdel);return}
-    x.dataset.arm="1";x.textContent="Tap again";setTimeout(()=>{if(x.isConnected){delete x.dataset.arm;x.textContent="Delete"}},3500);
-  });
 }
 
 function vAdd(){
   const ed=editId?B.find(x=>x.id===editId):null;if(editId&&!ed)editId=null;
-  const d=draft;
+  const d=draft,byesCount=B.filter(isBye).length;
   const names=[...new Set(B.map(b=>b.judge).filter(Boolean))];
-  $("#view").innerHTML=(ed?head("Edit","Edit this ballot","Fix anything the import got wrong, then save your changes."):head("Manual","Add a ballot by hand","Use this for a single ballot. For a whole tournament, the Import tab is faster."))+(ed?"":`<div class="pn">
+  $("#view").innerHTML=(ed?backBar("log","Back to Ballots")+head("Edit","Edit this ballot","Fix anything the import got wrong, then save your changes."):backBar("imp","Back to Import")+head("Import","Add a ballot by hand","Use this for a single ballot. For a whole tournament, use the SpeechWire import tab.")+impSubtabs("add",byesCount))+(ed?"":`<div class="pn">
   <label for="raw" class="lb" style="margin-top:0">Paste one ballot</label>
   <textarea id="raw" placeholder="Paste the full ballot here, then tap Auto-fill">${esc(d.raw||"")}</textarea>
   <button class="btn ghost" id="parse">Auto-fill from paste</button>
@@ -1557,6 +1709,11 @@ function vAdd(){
   <div><label for="points">Points</label><input id="points" inputmode="decimal" value="${esc(d.points)}"></div></div>
   <label for="comments">Comments / RFD</label><textarea id="comments" style="min-height:140px">${esc(d.comments)}</textarea>
   <div class="acts"><button class="btn" id="save">${ed?"Save changes":"Save ballot"}</button><button class="btn ghost" id="clr">${ed?"Cancel":"Clear"}</button></div></div>`;
+  $("#view").querySelectorAll("[data-impt]").forEach(b=>b.onclick=()=>{
+    const k=b.dataset.impt;
+    if(k==="add")return;
+    impTab=k;go("imp");
+  });
   const keep=()=>{["raw","tournament","date","event","round","side","opp","judge","jtype","result","rank","points","comments"].forEach(k=>{const e=$("#"+k);if(e)d[k]=e.value})};
   $("#view").oninput=keep;
   const pb=$("#parse");if(pb)pb.onclick=()=>{const p=parse($("#raw").value);keep();Object.keys(p).forEach(k=>{if(p[k])d[k]=p[k]});if(d.judge&&judgeType(d.judge))d.jtype=judgeType(d.judge);vAdd()};
@@ -1737,11 +1894,21 @@ function vDash(){
   const nts=L.filter(b=>b.note&&String(b.note).trim()).slice(-2).reverse(),focus=nts.length&&focus0?focus0.replace(/<\/div>$/,`<div class="lb" style="margin-top:14px">Your own notes</div>${nts.map(b=>`<p class="hint" style="margin:6px 0 0">“${esc(b.note)}” <span style="opacity:.7">${esc(rshort(b.round))}${b.tournament?" · "+esc(b.tournament):""}</span></p>`).join("")}</div>`):focus0;
   const names=[...new Set(JB.map(b=>String(b.judge||"").trim()).filter(Boolean))];
   const prep=`<div class="pn"><div class="tg" style="margin:0 0 8px"><h3>Who is judging you?</h3><span>look a judge up before your round</span></div><div class="row"><input id="dj" list="djl" placeholder="Judge name" autocomplete="off" aria-label="Judge name"><a class="btn sm ghost" id="dja" href="${esc(tabUrl(""))}" target="_blank" rel="noopener noreferrer">Tabroom ↗</a></div><datalist id="djl">${names.map(n=>`<option value="${esc(n)}">`).join("")}</datalist><div id="djr" aria-live="polite"></div></div>`;
-  const recent=has?`<div class="pn"><div class="tg" style="margin:0 0 6px"><h3>Recent rounds</h3><button class="lnk" data-go="log" type="button">All ${roundsOf(B).length} rounds</button></div>${L.slice(-5).reverse().map(b=>isBye(b)?`<div class="rr"><span class="rd">${esc(rshort(b.round))}</span><div><b>BYE</b><small>${esc([b.tournament,b.event,"No RFD"].filter(Boolean).join(" · "))}</small></div><span class="chip">BYE</span>${b.result?`<span class="chip ${b.result==="Win"?"W":""}">${esc(b.result)}</span>`:""}</div>`:`<div class="rr"><span class="rd">${esc(rshort(b.round))}</span><div><b>${esc(b.judge||"Unknown judge")}</b><small>${esc([b.tournament,b.event,b.side].filter(Boolean).join(" · "))}</small></div>${b.result?`<span class="chip ${b.result==="Win"?"W":"L"}">${esc(b.result)}</span>`:""}<em>${esc(b.points||"")}</em></div>`).join("")}</div>`:"";
-  $("#view").innerHTML=head("Dashboard",`Welcome back, ${esc(name)}`,has?`${roundsOf(B).length} round${roundsOf(B).length>1?"s":""}${byes.length?` (${byes.length} BYE${byes.length>1?"":"s"})`:""} across ${tours} tournament${tours>1?"s":""}.`:"Import your first tournament to see your record, patterns and judges here.")+nudge()+
-  `<div class="acts" style="margin:0 0 14px"><button class="btn" data-go="imp" type="button">Import a tournament</button><button class="btn ghost" data-go="add" type="button">Add one ballot</button></div>`+setup+tiles+focus+prep+recent+
+  const recent=has?`<div class="pn"><div class="tg" style="margin:0 0 6px"><h3>Recent rounds</h3><button class="lnk" data-go="log" type="button">All ${roundsOf(B).length} rounds</button></div>${L.slice(-5).reverse().map(b=>isBye(b)?`<button type="button" class="rr rr-btn" data-openb="${esc(b.id)}"><span class="rd">${esc(rshort(b.round))}</span><div><b>BYE</b><small>${esc([b.tournament,b.event,"No RFD"].filter(Boolean).join(" · "))}</small></div><span class="chip">BYE</span>${b.result?`<span class="chip ${b.result==="Win"?"W":""}">${esc(b.result)}</span>`:""}</button>`:`<button type="button" class="rr rr-btn" data-openb="${esc(b.id)}"><span class="rd">${esc(rshort(b.round))}</span><div><b>${esc(b.judge||"Unknown judge")}</b><small>${esc([b.tournament,b.event,b.side].filter(Boolean).join(" · "))}</small></div>${b.result?`<span class="chip ${b.result==="Win"?"W":"L"}">${esc(b.result)}</span>`:""}<em>${esc(b.points||"")}</em></button>`).join("")}</div>`:"";
+  const qnav=`<div class="qnav" aria-label="Quick navigation">
+    <button type="button" class="qcard" data-go="imp"><b>Import eBallots</b><span>Paste a SpeechWire page</span></button>
+    <button type="button" class="qcard" data-go="log"><b>Browse Ballots</b><span>${has?`${roundsOf(B).length} round${roundsOf(B).length===1?"":"s"} &amp; notes`:"View saved rounds"}</span></button>
+    <button type="button" class="qcard" data-go="stats"><b>Read Insights</b><span>Trends, radar &amp; fixes</span></button>
+    <button type="button" class="qcard" data-go="cases"><b>Prep Cases</b><span>Timestamps &amp; RFD tips</span></button>
+  </div>`;
+  $("#view").innerHTML=head("Dashboard",`Welcome back, ${esc(name)}`,has?`${roundsOf(B).length} round${roundsOf(B).length>1?"s":""}${byes.length?` (${byes.length} BYE${byes.length>1?"":"s"})`:""} across ${tours} tournament${tours>1?"s":""}.`:"Import your first tournament to see your record, patterns and judges here.")+nudge()+qnav+setup+tiles+focus+(has?`<div class="dgrid">${prep}${recent}</div>`:prep)+
   `<p style="text-align:center;margin:22px 0 0"><button class="lnk" data-go="welcome" type="button">See the home page</button></p>`;
   $("#view").querySelectorAll("[data-go]").forEach(b=>b.onclick=()=>go(b.dataset.go));
+  $("#view").querySelectorAll("[data-openb]").forEach(b=>b.onclick=()=>{
+    const r=B.find(x=>x.id===b.dataset.openb);
+    if(r){OPEN.add(r.id);COLL.delete(tourName(r))}
+    go("log");
+  });
   const dj=$("#dj"),out=$("#djr");
   const show=()=>{
     const v=dj.value.trim();$("#dja").href=tabUrl(flipName(v));$("#dja").hidden=false;out.innerHTML="";if(v.length<2)return;
@@ -1784,14 +1951,16 @@ function copyText(t){
 function vLog(){
   if(!B.length){$("#view").innerHTML=head("Ballots","Your ballots","Every round you have imported lives here.")+`<div class="pn empty"><b>No ballots yet</b>Paste a SpeechWire page on the Import tab and your rounds show up here.<br><button class="btn" id="g1">Import a tournament</button></div>`;$("#g1").onclick=()=>go("imp");return}
   const q=filter.toLowerCase().trim(),JB=judged(B),byes=B.filter(isBye);
-  const jtOf=b=>b.jtype||judgeType(b.judge)||"Unknown",L=B.filter(b=>(!q||(isBye(b)?"bye "+JSON.stringify(b):JSON.stringify(b)).toLowerCase().includes(q))&&(rf==="all"||(rf==="W"?b.result==="Win":rf==="L"?b.result==="Loss":isBye(b)))&&(jf==="all"||(!isBye(b)&&jtOf(b)===jf))&&(sf==="all"||(!isBye(b)&&b.side===sf))&&(ff==="all"||(!isBye(b)&&splitCm(b.comments).fix.length>0)));
-  const jts=JT.filter(t=>JB.some(b=>jtOf(b)===t)),sds=["Aff/Pro","Neg/Con"].filter(t=>JB.some(b=>b.side===t));
-  const active=!!q||rf!=="all"||jf!=="all"||sf!=="all"||ff!=="all",allOpen=L.length>0&&L.every(b=>OPEN.has(b.id));
-  const groups={};L.forEach(b=>{const k=tourName(b);(groups[k]=groups[k]||[]).push(b)});
-  const tlOrd=TL.enabled?timelineTours():[],tlIdx=new Map(tlOrd.map((t,i)=>[t,i]));
-  const order=Object.keys(groups).sort((a,b)=>TL.enabled?((tlIdx.get(b)??-1)-(tlIdx.get(a)??-1)):(Math.max(...groups[b].map(x=>x.ts))-Math.max(...groups[a].map(x=>x.ts))));
+  const jtOf=b=>b.jtype||judgeType(b.judge)||"Unknown";
   const gAll={};B.forEach(b=>{const k=tourName(b);(gAll[k]=gAll[k]||[]).push(b)});
+  const tlOrd=TL.enabled?timelineTours():[],tlIdx=new Map(tlOrd.map((t,i)=>[t,i]));
   const allT=Object.keys(gAll).sort((a,b)=>TL.enabled?((tlIdx.get(b)??-1)-(tlIdx.get(a)??-1)):(Math.max(...gAll[b].map(x=>x.ts))-Math.max(...gAll[a].map(x=>x.ts))));
+  if(tf!=="all"&&!allT.includes(tf))tf="all";
+  const L=B.filter(b=>(!q||(isBye(b)?"bye "+JSON.stringify(b):JSON.stringify(b)).toLowerCase().includes(q))&&(tf==="all"||tourName(b)===tf)&&(rf==="all"||(rf==="W"?b.result==="Win":rf==="L"?b.result==="Loss":isBye(b)))&&(jf==="all"||(!isBye(b)&&jtOf(b)===jf))&&(sf==="all"||(!isBye(b)&&b.side===sf))&&(ff==="all"||(!isBye(b)&&splitCm(b.comments).fix.length>0)));
+  const jts=JT.filter(t=>JB.some(b=>jtOf(b)===t)),sds=["Aff/Pro","Neg/Con"].filter(t=>JB.some(b=>b.side===t));
+  const active=!!q||tf!=="all"||rf!=="all"||jf!=="all"||sf!=="all"||ff!=="all",allOpen=L.length>0&&L.every(b=>OPEN.has(b.id));
+  const groups={};L.forEach(b=>{const k=tourName(b);(groups[k]=groups[k]||[]).push(b)});
+  const order=Object.keys(groups).sort((a,b)=>TL.enabled?((tlIdx.get(b)??-1)-(tlIdx.get(a)??-1)):(Math.max(...groups[b].map(x=>x.ts))-Math.max(...groups[a].map(x=>x.ts))));
   const card=b=>{
     if(isBye(b)){
       return `<details class="bl" data-id="${esc(b.id)}"${OPEN.has(b.id)?" open":""}><summary><span class="rd">${esc(rshort(b.round))}</span>
@@ -1804,7 +1973,7 @@ function vLog(){
     const j=J[jk(b.judge)]||{},tips=ballotTips(b),sp=splitCm(b.comments),first=(sp.fix[0]||sp.good[0]||sp.other[0]||"").trim(),pv=first.length>130?first.slice(0,127).trim()+"…":first;
     const tp=tips.slice(0,3).map(t=>`<span class="tp th-${t.k} ${t.tn}"><i></i>${esc(t.n)}</span>`).join("")+(b.note?`<span class="tp note">Note</span>`:"");
     return `<details class="bl" data-id="${esc(b.id)}"${OPEN.has(b.id)?" open":""}><summary><span class="rd">${esc(rshort(b.round))}</span>
-    <div class="who"><b>${esc(b.judge||"Unknown judge")}</b><small><span class="chip ty ${tc(b.jtype)}">${esc(b.jtype||"Unknown")}</span>${esc([b.event,b.side,b.opp?"vs "+b.opp:""].filter(Boolean).join(" · "))}</small>${tp?`<div class="tps">${tp}</div>`:""}${(sp.fix.length||sp.good.length)?`<div class="cnt">${sp.fix.length?`<span class="cf">${sp.fix.length} to work on</span>`:""}${sp.good.length?`<span class="cg">${sp.good.length} going well</span>`:""}</div>`:""}${pv?`<p class="pv ${sp.fix.length?"pf":sp.good.length?"pg":""}">${esc(pv)}</p>`:""}</div>
+    <div class="who"><b>${esc(b.judge||"Unknown judge")}</b><small><span class="chip ty ${tc(b.jtype)}">${esc(b.jtype||"Unknown")}</span>${pchip}${esc([b.event,b.side,b.opp?"vs "+b.opp:""].filter(Boolean).join(" · "))}</small>${tp?`<div class="tps">${tp}</div>`:""}${(sp.fix.length||sp.good.length)?`<div class="cnt">${sp.fix.length?`<span class="cf">${sp.fix.length} to work on</span>`:""}${sp.good.length?`<span class="cg">${sp.good.length} going well</span>`:""}</div>`:""}${pv?`<p class="pv ${sp.fix.length?"pf":sp.good.length?"pg":""}">${esc(pv)}</p>`:""}</div>
     <div class="res">${b.result?`<span class="chip ${b.result==="Win"?"W":b.result==="Loss"?"L":""}">${esc(b.result)}</span>`:""}<em>${esc(b.points||(b.rank?"Rank "+b.rank:""))}</em></div></summary>
     <div class="bd">${b.comments?cmSplit(sp)+`<details class="fullc"><summary>Full comment</summary><div class="cm">${hl(String(b.comments))}</div><p class="hint" style="margin:8px 0 0">Colored words are the themes OffFlow found in the comments.</p></details>`:`<p class="hint">No comments saved for this round.</p>`}${b.rfd?`<div class="cm"><b>Reason for decision</b>\n${esc(b.rfd)}</div>`:""}
     ${j.paradigm?`<details style="margin-top:12px"><summary class="lb" style="cursor:pointer;margin:0">Judge paradigm</summary><div class="cm box">${esc(j.paradigm)}</div></details>`:""}
@@ -1814,16 +1983,18 @@ function vLog(){
   const seg=(lab,key,items,cur)=>`<div class="fg"><span class="flab">${lab}</span><div class="chips">${items.map(([k,l])=>`<button type="button" data-${key}="${esc(k)}" class="${cur===k?"on":""}">${esc(l)}</button>`).join("")}</div></div>`;
   const flt=`<div class="flt">${seg("Result","rf",[["all","All"],["W","Wins"],["L","Losses"],...(byes.length?[["BYE","BYEs"]]:[])],rf)}${jts.length>1?seg("Judge","jf",[["all","Any"],...jts.map(t=>[t,t])],jf):""}${sds.length>1?seg("Side","sf",[["all","Any"],["Aff/Pro","Aff"],["Neg/Con","Neg"]],sf):""}${seg("Comments","ff",[["all","All"],["fix","Has things to fix"]],ff)}</div>`;
   const rr=rec(L),sum=L.length?`<div class="tiles sm"><div class="tile"><div class="v" style="color:var(--ac)">${rr.w}–${rr.l}</div><div class="k">Record</div></div><div class="tile"><div class="v">${pct(rr)}</div><div class="k">Win rate</div></div><div class="tile"><div class="v">${avgPts(L)}</div><div class="k">Avg points</div></div><div class="tile"><div class="v">${roundsOf(L).length}</div><div class="k">Rounds</div></div></div>`:"";
-  const tn=new Set(B.map(b=>tourName(b))).size;
+  const tn=allT.length;
   $("#view").innerHTML=head("Ballots","Your ballots",`${roundsOf(B).length} round${roundsOf(B).length===1?"":"s"}${byes.length?` (including ${byes.length} BYE${byes.length===1?"":"s"})`:""} across ${tn} tournament${tn>1?"s":""}. Open a round to read the comments, edit it or add a note.`)+nudge()+
-  `<div class="tools"><input id="f" type="search" placeholder="Search judges, comments, tournaments" aria-label="Search ballots" value="${esc(filter)}"><button class="btn sm ghost" id="exp" type="button" title="Download all your ballots as a spreadsheet file">Export CSV</button></div>`+flt+
-  `<div class="fbar"><span>${active?`Showing ${roundsOf(L).length} of ${roundsOf(B).length} rounds`:"All rounds"}</span>${active?`<button class="lnk" id="clrf" type="button">Clear filters</button>`:""}<span class="sp2"></span>${L.length?`<button class="lnk" id="xall" type="button">${allOpen?"Collapse all":"Expand all"}</button>`:""}</div>`+sum+(allT.length>1?`<div class="jump" aria-label="Jump to a tournament"><span class="flab">Jump to</span>${allT.map(k=>{const i=order.indexOf(k);return `<button type="button" data-jump="${i}"${i<0?" disabled title=\"No rounds match your filters\"":""}>${esc(k)}</button>`}).join("")}</div>`:"")+
+  `<div class="tools"><input id="f" type="search" placeholder="Search judges, comments, tournaments" aria-label="Search ballots" value="${esc(filter)}">${allT.length>1?`<select id="tf" aria-label="Filter by tournament" style="flex:0 0 auto;width:auto;max-width:220px"><option value="all"${tf==="all"?" selected":""}>All tournaments (${allT.length})</option>${allT.map(t=>`<option value="${esc(t)}"${tf===t?" selected":""}>${esc(t)}</option>`).join("")}</select>`:""}<button class="btn sm ghost" id="log-add" type="button">Add ballot</button><button class="btn sm ghost" id="exp" type="button" title="Download all your ballots as a spreadsheet file">Export CSV</button></div>`+flt+
+  `<div class="fbar"><span>${active?`Showing ${roundsOf(L).length} of ${roundsOf(B).length} rounds`:"All rounds"}</span>${active?`<button class="lnk" id="clrf" type="button">Clear filters</button>`:""}<span class="sp2"></span>${L.length?`<button class="lnk" id="xall" type="button">${allOpen?"Collapse all":"Expand all"}</button>`:""}</div>`+sum+(allT.length>1&&tf==="all"?`<div class="jump" aria-label="Jump to a tournament"><span class="flab">Jump to</span>${allT.map(k=>{const i=order.indexOf(k);return `<button type="button" data-jump="${i}"${i<0?" disabled title=\"No rounds match your filters\"":""}>${esc(k)}</button>`}).join("")}</div>`:"")+
   (order.length?order.map((k,i)=>{const r=rec(groups[k]),bn=groups[k].filter(isBye).length,nr=roundsOf(groups[k]).length,shut=COLL.has(k)&&!q&&!active;
     const sorted=TL.enabled?byTime(groups[k]):groups[k].sort((a,b)=>a.ts-b.ts);
     const body=roundsOf(sorted).map(g=>g.length>1?`<div class="pgrp"><div class="pgh"><b>${esc(rshort(g[0].round))} · panel</b><span>${g.length} judges · ${panelRes(g).w}–${panelRes(g).l}</span></div>${g.map(card).join("")}</div>`:card(g[0])).join("");
     return `<button type="button" class="tg tgh" id="tour-${i}" data-tc="${esc(k)}" aria-expanded="${!shut}"><h3>${esc(k)}</h3><span>${r.w}W–${r.l}L · ${nr} round${nr===1?"":"s"}${bn?` (${bn} BYE)`:""}</span><i class="cv"></i></button>`+(shut?"":body)}).join(""):`<div class="pn empty"><b>Nothing matches</b>Try a different search or filter.<br><button class="btn ghost" id="clrf2" type="button">Clear filters</button></div>`);
-  const clr=()=>{filter="";rf="all";jf="all";sf="all";ff="all";vLog()},V=$("#view");
+  const clr=()=>{filter="";tf="all";rf="all";jf="all";sf="all";ff="all";vLog()},V=$("#view");
   $("#exp").onclick=exportCsv;
+  $("#log-add").onclick=()=>{editId=null;go("add")};
+  const tfe=$("#tf");if(tfe)tfe.onchange=()=>{tf=tfe.value;vLog()};
   V.querySelectorAll("[data-tc]").forEach(h=>h.onclick=()=>{const k=h.dataset.tc;COLL.has(k)?COLL.delete(k):COLL.add(k);const y=scrollY;vLog();scrollTo(0,y)});
   V.querySelectorAll("[data-jump]").forEach(h=>h.onclick=()=>{const t=order[+h.dataset.jump];COLL.delete(t);vLog();const e=document.getElementById("tour-"+h.dataset.jump);if(e)e.scrollIntoView({behavior:matchMedia("(prefers-reduced-motion:reduce)").matches?"auto":"smooth",block:"start"})});
   ["clrf","clrf2"].forEach(i=>{const e=$("#"+i);if(e)e.onclick=clr});
@@ -1846,15 +2017,22 @@ function vLog(){
 function vJudges(){
   const m={};judged(B).forEach(b=>{const k=jk(b.judge)||"unknown";(m[k]=m[k]||[]).push(b)});
   const wr=k=>{const r=rec(m[k]);return r.n?r.w/r.n:-1},all0=Object.keys(m),qq=jq.trim().toLowerCase();
-  const keys=all0.filter(k=>!qq||String(m[k][0].judge||"").toLowerCase().includes(qq)).sort(js==="w"?(a,b)=>wr(b)-wr(a)||m[b].length-m[a].length:js==="a"?(a,b)=>String(m[a][0].judge||"").localeCompare(String(m[b][0].judge||"")):(a,b)=>m[b].length-m[a].length);
+  const typeOf=k=>judgeType(m[k][0].judge)||"Unknown";
+  const presentTypes=JT.filter(t=>all0.some(k=>typeOf(k)===t));
+  if(jtf!=="all"&&!presentTypes.includes(jtf))jtf="all";
+  const keys=all0.filter(k=>(!qq||String(m[k][0].judge||"").toLowerCase().includes(qq))&&(jtf==="all"||typeOf(k)===jtf)).sort(js==="w"?(a,b)=>wr(b)-wr(a)||m[b].length-m[a].length:js==="a"?(a,b)=>String(m[a][0].judge||"").localeCompare(String(m[b][0].judge||"")):(a,b)=>m[b].length-m[a].length);
+  const jtChips=presentTypes.length>1?`<div class="flt" style="margin-bottom:12px"><div class="fg"><span class="flab">Judge type</span><div class="chips">${[["all","All"],...presentTypes.map(t=>[t,t])].map(([v,lbl])=>`<button type="button" data-jtf="${esc(v)}" class="${jtf===v?"on":""}">${esc(lbl)}</button>`).join("")}</div></div></div>`:"";
   $("#view").innerHTML=head("Judges","Judges and paradigms","Every judge you have had, your record in front of them, and their Tabroom paradigm.")+connPanel()+
-  (all0.length>=3?`<div class="tools"><input id="jq" type="search" placeholder="Search judges" aria-label="Search judges" value="${esc(jq)}"><select id="js" aria-label="Sort judges" style="flex:0 0 auto;width:auto"><option value="n"${js==="n"?" selected":""}>Most ballots</option><option value="w"${js==="w"?" selected":""}>Best win rate</option><option value="a"${js==="a"?" selected":""}>A to Z</option></select></div>`:"")+
-  (keys.length?keys.map(k=>{const l=m[k],r=rec(l),t=judgeType(l[0].judge)||"Unknown",id="j:"+k;
+  (all0.length>=3?`<div class="tools"><input id="jq" type="search" placeholder="Search judges" aria-label="Search judges" value="${esc(jq)}"><select id="js" aria-label="Sort judges" style="flex:0 0 auto;width:auto"><option value="n"${js==="n"?" selected":""}>Most ballots</option><option value="w"${js==="w"?" selected":""}>Best win rate</option><option value="a"${js==="a"?" selected":""}>A to Z</option></select></div>`:"")+jtChips+
+  (keys.length?keys.map(k=>{const l=m[k],r=rec(l),t=typeOf(k),id="j:"+k;
     return `<details class="bl jc" data-id="${esc(id)}"${OPEN.has(id)?" open":""}><summary><div class="who"><b>${esc(l[0].judge||"Unknown")}</b><small><span class="chip ty ${tc(t)}">${esc(t)}</span>${J[k]&&J[k].paradigm?`<span class="chip W">Paradigm saved</span>`:""}</small></div>
     <div class="stat"><b>${r.w}–${r.l}</b> · ${pct(r)}<br>${l.length} ballot${l.length>1?"s":""} · avg ${avgPts(l)}</div></summary>
-    <div class="bd"><div class="jx"><div><label for="jt-${esc(k)}">Judge type</label><select id="jt-${esc(k)}" data-j="${esc(k)}">${opts(JT,t)}</select></div><div><div class="lb">Win rate</div><div class="track"><i style="width:${r.n?100*r.w/r.n:0}%"></i></div></div></div>${prepCard(l)}${pblock(k,l[0].judge)}</div></details>`}).join(""):all0.length?`<div class="pn empty"><b>No judge matches</b>Try a different name.</div>`:`<div class="pn empty"><b>No judges yet</b>Import a tournament and your judges appear here.<br><button class="btn" id="g1">Import a tournament</button></div>`);
+    <div class="bd"><div class="jx"><div><label for="jt-${esc(k)}">Judge type</label><select id="jt-${esc(k)}" data-j="${esc(k)}">${opts(JT,t)}</select></div><div><div class="lb">Win rate</div><div class="track"><i style="width:${r.n?100*r.w/r.n:0}%"></i></div></div></div>${prepCard(l)}<div class="acts" style="margin-top:10px"><button class="btn sm ghost" type="button" data-jlog="${esc(l[0].judge||"")}">View ballots</button></div>${pblock(k,l[0].judge)}</div></details>`}).join(""):all0.length?`<div class="pn empty"><b>No judge matches</b>Try a different name or judge type.<br><button class="btn ghost" type="button" data-jclr>Clear filters</button></div>`:`<div class="pn empty"><b>No judges yet</b>Import a tournament and your judges appear here.<br><button class="btn" id="g1">Import a tournament</button></div>`);
   const g1=$("#g1");if(g1)g1.onclick=()=>go("imp");
   {const q=$("#jq");if(q){q.oninput=()=>{jq=q.value;const p=q.selectionStart;vJudges();const n=$("#jq");n.focus();n.setSelectionRange(p,p)};$("#js").onchange=e=>{js=e.target.value;vJudges()}}}
+  $("#view").querySelectorAll("[data-jtf]").forEach(b=>b.onclick=()=>{jtf=b.dataset.jtf;vJudges()});
+  $("#view").querySelectorAll("[data-jclr]").forEach(b=>b.onclick=()=>{jq="";jtf="all";vJudges()});
+  $("#view").querySelectorAll("[data-jlog]").forEach(b=>b.onclick=()=>{filter=b.dataset.jlog;tf="all";rf="all";jf="all";sf="all";ff="all";go("log")});
   bindPar();
   $("#view").querySelectorAll("details.bl").forEach(d=>d.addEventListener("toggle",()=>{d.open?OPEN.add(d.dataset.id):OPEN.delete(d.dataset.id)}));
   $("#view").querySelectorAll("select[data-j]").forEach(s=>s.onchange=async()=>{
@@ -2002,14 +2180,19 @@ function vStats(){
   const types=by(b=>b.jtype||"Unknown",JT,JB),events=by(b=>b.event||"Unspecified",[...new Set(B.map(b=>b.event||"Unspecified"))],B),sides=by(b=>b.side,["Aff/Pro","Neg/Con"],JB);
   const ranked=types.filter(x=>x.r.n>=2&&x.k!=="Unknown").sort((a,b)=>b.r.w/b.r.n-a.r.w/a.r.n);
   const ins=ranked.length>1?`<div class="insight">You win most with <b>${esc(ranked[0].k)}</b> judges (${ranked[0].r.w}–${ranked[0].r.l}) and least with <b>${esc(ranked[ranked.length-1].k)}</b> judges (${ranked[ranked.length-1].r.w}–${ranked[ranked.length-1].r.l}).</div>`:"";
-  const pc=ptsChart(),prog=pc.html+shiftHtml();
+  const pc=ptsChart(),prog=(pc.html?`<div id="ins-pts">${pc.html}</div>`:"")+`<div id="ins-shift">${shiftHtml()}</div>`;
   const th=A.slice().sort((a,b)=>b.v-a.v).map(a=>{const id="th:"+a.k;return `<details class="thr th-${a.k}" data-id="${id}"${OPEN.has(id)?" open":""}><summary><span class="nm">${esc(a.n)}</span><div class="split" style="width:${Math.max(6,100*a.v/mx)}%"><i class="p" style="width:${a.v?100*a.p/a.v:0}%"></i><i class="f" style="width:${a.v?100*a.f/a.v:0}%"></i></div><span class="ct"><b>${a.p}</b> good · <b>${a.f}</b> fix</span></summary>
     <div class="q">${plan()!=="pro"?lockq():a.lines.length?a.lines.slice(0,8).map(l=>`<div class="qt"><i class="tdot ${l.tn}" style="display:inline-block;margin-right:8px"></i>${hl(l.s)}<small>${esc(l.b.judge||"Judge")} · ${esc(rshort(l.b.round))} · ${esc(l.b.tournament||"")}</small></div>`).join(""):`<p class="hint">No comments about this yet.</p>`}</div></details>`}).join("");
-  $("#view").innerHTML=head("Insights","Insights","Win rates and patterns across all of your rounds.")+
+  const jLinks=[...(pc.html?[["#ins-pts","Speaker points"]]:[]),["#ins-shift","Comment trends"],["#ins-radar","Theme radar"],["#ins-themes","Theme breakdown"],["#ins-splits","Win rate splits"],["#ins-summary","Season summary"]];
+  const jbar=`<div class="jbar" aria-label="Jump to an Insights section"><span class="jbar-lbl">Jump to:</span><div class="jbar-btns">${jLinks.map(([href,lbl])=>`<button type="button" class="jjump" data-jump="${href}">${lbl}</button>`).join("")}</div></div>`;
+  $("#view").innerHTML=head("Insights","Insights","Win rates and patterns across all of your rounds.")+jbar+
   `<div class="tiles"><div class="tile hero"><div class="v">${all.w}–${all.l}</div><div class="k">Record</div></div><div class="tile"><div class="v">${pct(all)}</div><div class="k">Win rate</div></div><div class="tile"><div class="v">${avgPts(JB)}</div><div class="k">Avg points</div></div><div class="tile"><div class="v">${JB.length}</div><div class="k">${byes.length?`RFDs (+${byes.length} BYE)`:"Ballots"}</div></div></div>`+ins+prog+
-  `<div class="pn"><div class="tg" style="margin:0 0 10px"><h3>Comment themes</h3><span>tap a theme to read the comments</span></div><div class="radwrap"><div>${radar(A)}</div><div><div class="rdo" id="rdo"><b>Tap a point</b><br><span style="color:var(--mu)">Each point is a theme. Further out means judges mention it more.</span></div></div></div></div>`+th+
-  (types.length?sect("By judge type",types):"")+sect("By event",events)+(sides.length?sect("By side",sides):"")+insightsSummaryHtml(A,all,types,sides);
+  `<div class="pn" id="ins-radar"><div class="tg" style="margin:0 0 10px"><h3>Comment themes</h3><span>tap a theme to read the comments</span></div><div class="radwrap"><div>${radar(A)}</div><div><div class="rdo" id="rdo"><b>Tap a point</b><br><span style="color:var(--mu)">Each point is a theme. Further out means judges mention it more.</span></div></div></div></div>`+
+  `<div id="ins-themes">${th}</div>`+
+  `<div id="ins-splits">${types.length?sect("By judge type",types):""}${sect("By event",events)}${sides.length?sect("By side",sides):""}</div>`+
+  `<div id="ins-summary">${insightsSummaryHtml(A,all,types,sides)}</div>`;
   bindRadar(A);pc.bind();
+  $("#view").querySelectorAll("[data-jump]").forEach(b=>b.onclick=()=>{const el=$(b.dataset.jump);if(el)el.scrollIntoView({behavior:RM()?"auto":"smooth"})});
   $("#view").querySelectorAll("details.thr").forEach(d=>d.addEventListener("toggle",()=>{d.open?OPEN.add(d.dataset.id):OPEN.delete(d.dataset.id)}));
 }
 
@@ -2258,7 +2441,8 @@ function vCase(){
       <div class="cmeta">${statusChip}<span class="chip">${parsed.blocks.length} sections</span></div>${timeline}${blocksHtml}${recsHtml}`;
     }
 
-    return `<section class="pn" data-side="${key}"><div class="tg" style="margin:0 0 6px"><h3>${label} Case</h3><span>${chip}${hasTxt?` · ${parsed.totalWords} words · ~${fmtSec(parsed.totalSec)}`:""}</span></div>
+    const hide=(caseTab!=="both"&&caseTab!==key)?" hidden":"";
+    return `<section class="pn" data-side="${key}"${hide}><div class="tg" style="margin:0 0 6px"><h3>${label} Case</h3><span>${chip}${hasTxt?` · ${parsed.totalWords} words · ~${fmtSec(parsed.totalSec)}`:""}</span></div>
     <p class="hint" style="margin:0 0 10px">Copy and paste your ${label} case below to generate section timestamps and RFD-based recommendations.</p>
     <label for="case-${key}" class="lb" style="margin-top:0">Paste your ${label} case</label>
     <textarea id="case-${key}" class="drop" style="min-height:170px" placeholder="Paste your ${label} case here (Framework, Value, Criterion, Contentions, Evidence, Impacts)…">${esc(c.text)}</textarea>
@@ -2268,8 +2452,15 @@ function vCase(){
     <div id="cout-${key}">${outHtml}</div></section>`;
   };
 
-  $("#view").innerHTML=head("Case prep","AFF and NEG cases","Paste your AFF and NEG cases into the blocks below to get speech timestamps and recommendations tailored to your RFD ballots.")+
-  sideCard("aff","AFF","Aff / Pro")+sideCard("neg","NEG","Neg / Con");
+  const pA=parseCaseBlocks(CASES.aff.text,CASES.aff.wpm),pN=parseCaseBlocks(CASES.neg.text,CASES.neg.wpm);
+  const sub=`<div class="subtabs" role="tablist" aria-label="Choose case side">
+    <button type="button" role="tab" aria-selected="${caseTab==="aff"}" class="${caseTab==="aff"?"on":""}" data-ctab="aff">AFF Case${pA.totalWords?` <em>${fmtSec(pA.totalSec)}</em>`:""}</button>
+    <button type="button" role="tab" aria-selected="${caseTab==="neg"}" class="${caseTab==="neg"?"on":""}" data-ctab="neg">NEG Case${pN.totalWords?` <em>${fmtSec(pN.totalSec)}</em>`:""}</button>
+    <button type="button" role="tab" aria-selected="${caseTab==="both"}" class="${caseTab==="both"?"on":""}" data-ctab="both">Side by side</button>
+  </div>`;
+  $("#view").innerHTML=head("Case prep","AFF and NEG cases","Switch between AFF and NEG below—or view both side by side—to check timestamps and recommendations tailored to your RFDs.")+
+  sub+`<div class="case-split${caseTab==="both"?" both":""}">`+sideCard("aff","AFF","Aff / Pro")+sideCard("neg","NEG","Neg / Con")+`</div>`;
+  $("#view").querySelectorAll("[data-ctab]").forEach(b=>b.onclick=()=>{caseTab=b.dataset.ctab;vCase()});
 
   ["aff","neg"].forEach(k=>{
     const ta=$("#case-"+k),mn=$("#cmin-"+k),wp=$("#cwpm-"+k);
@@ -2298,19 +2489,20 @@ function vCase(){
 (async()=>{
   try{
     if(!CONF.SUPABASE_URL||!CONF.SUPABASE_ANON_KEY||!window.supabase||/YOUR-/.test(CONF.SUPABASE_URL)){mode="out";status("Not connected","local");render();return}
-    SB=window.supabase.createClient(CONF.SUPABASE_URL,CONF.SUPABASE_ANON_KEY,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});
+    SB=window.supabase.createClient(CONF.SUPABASE_URL,CONF.SUPABASE_ANON_KEY,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true,lock:tabLock}});
     Promise.resolve(SB.rpc("debater_count")).then(r=>{if(r&&typeof r.data==="number"){DEB=r.data;if(mode!=="load"&&tab==="home"&&!RECOVERY)render()}}).catch(()=>{});
     SB.auth.onAuthStateChange((ev,sess)=>{
       setTimeout(async()=>{
         if(ev==="PASSWORD_RECOVERY"){RECOVERY=true;await applySession(sess);return}
         if(ev==="SIGNED_IN"||ev==="SIGNED_OUT"||ev==="USER_UPDATED"){
-          if(ev==="SIGNED_IN"&&sess&&USER&&sess.user.id===USER.id)return;
+          if(ev==="SIGNED_IN"&&sess&&sess.user&&(loadingUid===sess.user.id||(USER&&USER.id===sess.user.id&&mode==="db"&&!offlineCache)))return;
           await applySession(sess);
         }
       },0);
     });
-    const {data}=await SB.auth.getSession();
-    await applySession(data.session);
+    let sess=null;
+    try{const {data}=await SB.auth.getSession();sess=data&&data.session}catch(e){sess=null}
+    await applySession(sess);
     if(/[?&]paid=1/.test(location.search)&&USER){
       try{history.replaceState(null,"",location.pathname+"#start")}catch(e){}
       for(let i=0;i<8&&plan()!=="pro";i++){await new Promise(r=>setTimeout(r,1500));try{await loadAll()}catch(e){}}
