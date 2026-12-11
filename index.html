@@ -177,6 +177,21 @@ details.jc>summary{grid-template-columns:minmax(0,1fr) auto 14px}
 .actitem .top{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:4px}
 .actitem .top b{font:600 14.5px var(--fd);color:var(--tx)}
 .actitem p{margin:0;font-size:13.5px;color:var(--mu);line-height:1.55}
+/* case prep */
+.cseg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:10px 0 14px}
+@media(max-width:560px){.cseg{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.cbar{display:flex;height:9px;border-radius:99px;overflow:hidden;background:var(--line);gap:2px;margin:10px 0 6px}
+.cbar i{display:block;height:100%;min-width:4px;background:var(--c,var(--ac));border-radius:2px}
+.cblocks{display:grid;gap:8px;margin-top:10px}
+.cblk{display:grid;grid-template-columns:104px minmax(0,1fr);gap:12px;align-items:start;border:1px solid var(--line);border-radius:12px;padding:11px 13px;background:var(--bg2)}
+.cblk .tm{font:600 11.5px var(--fm);color:var(--ac);padding:5px 7px;border:1px solid var(--line2);border-radius:8px;background:var(--panel);text-align:center;line-height:1.35;white-space:nowrap}
+.cblk .tm small{display:block;color:var(--mu);font-size:10px;margin-top:2px}
+.cblk .bd2{min-width:0}
+.cblk .bd2 b{display:block;font:600 14px var(--fd);color:var(--tx)}
+.cblk .bd2 p{margin:3px 0 0;font-size:12.5px;color:var(--mu);line-height:1.45}
+.cblk .tags{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}
+.cmeta{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:10px}
+@media(max-width:480px){.cblk{grid-template-columns:86px minmax(0,1fr);gap:9px;padding:10px}.cblk .tm{font-size:10.5px;padding:4px 5px}}
 #toast{position:fixed;left:50%;bottom:24px;transform:translate(-50%,20px);z-index:60;opacity:0;pointer-events:none;transition:.2s;background:var(--panel2);border:1px solid var(--ac);color:var(--tx);padding:10px 16px;border-radius:12px;font-size:13px;max-width:calc(100vw - 32px);box-shadow:0 10px 40px -10px var(--ac)}
 #toast.on{opacity:1;transform:translate(-50%,0)}
 @media(max-width:719px){#toast{bottom:calc(86px + env(safe-area-inset-bottom,0px))}}
@@ -427,11 +442,13 @@ footer.ft{margin-top:56px;padding-top:20px;border-top:1px solid var(--line);colo
 <script>
 const JT=["Lay","Parent","Flow","Tech","Coach/Experienced","Unknown"];
 const EV=["Policy","LD","PF","Congress","Extemp","Impromptu","Original Oratory","Humorous Interp","Dramatic Interp","Duo","Informative","Prose","Poetry","Other"];
-const TABS=["home","imp","log","judges","stats"];
+const TABS=["home","imp","log","judges","cases","stats"];
 const ROUTES=[...TABS,"welcome","add","start","plans","checkout","auth"];
 const esc=s=>String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const $=s=>document.querySelector(s);
 let B=[],mode="load",tab="home",draft={},byeDraft={},filter="",rf="all",imp=null,J={},P=null;
+const defCases=()=>({aff:{text:"",wpm:155,min:6},neg:{text:"",wpm:155,min:6}});
+let CASES=defCases();
 const OPEN=new Set();
 let jf="all",sf="all",jq="",js="n";
 /* Plan settings. Everything marked TBD is a placeholder to decide later. */
@@ -468,6 +485,19 @@ async function saveJ(j){
   if(error){toast("Could not save. Try again.");return}
   J[j.key]=j;render();
 }
+function cacheCases(){
+  if(!USER)return;
+  try{localStorage.setItem("rfdiq_cases_"+USER.id,JSON.stringify(CASES))}catch(e){}
+}
+async function saveCases(silent){
+  if(!USER)return false;
+  cacheCases();
+  const payload={kind:"cases",key:"__cases__",aff:CASES.aff,neg:CASES.neg,updatedAt:Date.now()};
+  const {error}=await SB.from("judges").upsert({user_id:USER.id,key:"__cases__",data:payload});
+  if(error){if(!silent)toast("Saved on this device, could not sync.");return false}
+  if(!silent)toast("Case saved.");
+  return true;
+}
 async function loadAll(){
   const uid=USER.id;
   const [p,bl,jl,sb]=await Promise.all([
@@ -476,12 +506,24 @@ async function loadAll(){
     SB.from("judges").select("data").eq("user_id",uid).limit(5000),
     SB.from("subscriptions").select("*").eq("user_id",uid).maybeSingle()]);
   if(p.error||bl.error||jl.error)throw (p.error||bl.error||jl.error);
-  B=(bl.data||[]).map(r=>r.data);J={};(jl.data||[]).forEach(r=>{J[r.data.key]=r.data});
+  B=(bl.data||[]).map(r=>r.data);J={};let lc=null;
+  (jl.data||[]).forEach(r=>{
+    if(r.data&&r.data.kind==="cases")lc=r.data;
+    else if(r.data&&r.data.key)J[r.data.key]=r.data;
+  });
   const sub=sb.data,pro=!!sub&&["active","trialing"].includes(sub.status);
   P=p.data?{kind:"profile",name:p.data.name,email:p.data.email||USER.email,role:p.data.role,school:p.data.school,events:p.data.events||[],goals:p.data.goals||[],notify:!!p.data.notify,plan:pro?"pro":"free",billing:sub&&sub.interval==="year"?"yr":"mo",hasBilling:!!(sub&&sub.stripe_customer_id)}:null;
+  const evs=(P&&P.events)||[];
+  const dMinA=evs.includes("PF")?4:evs.includes("Policy")?8:6;
+  const dMinN=evs.includes("PF")?4:evs.includes("Policy")?8:evs.includes("LD")?7:6;
+  if(!lc){try{lc=JSON.parse(localStorage.getItem("rfdiq_cases_"+uid)||"null")}catch(e){}}
+  CASES={
+    aff:{text:(lc&&lc.aff&&lc.aff.text)||"",wpm:Number(lc&&lc.aff&&lc.aff.wpm)||155,min:Number(lc&&lc.aff&&lc.aff.min)||dMinA},
+    neg:{text:(lc&&lc.neg&&lc.neg.text)||"",wpm:Number(lc&&lc.neg&&lc.neg.wpm)||155,min:Number(lc&&lc.neg&&lc.neg.min)||dMinN}
+  };
 }
 async function applySession(sess){
-  if(!sess||!sess.user){USER=null;B=[];J={};P=null;mode="out";status("Signed out","local");render();return}
+  if(!sess||!sess.user){USER=null;B=[];J={};P=null;CASES=defCases();mode="out";status("Signed out","local");render();return}
   USER=sess.user;
   try{await loadAll();mode="db";status("Synced","ok");$("#pill").title="Your ballots are private to your account and synced across your devices"}
   catch(e){mode="out";USER=null;const why=String((e&&(e.message||e.details))||"unknown error").slice(0,140);try{console.error("RFDIQ load error",e)}catch(x){}status("Could not load your data","local");toast("Could not load your data: "+why)}
@@ -944,6 +986,7 @@ const IC={
   imp:svg('<path d="M12 3v12m0 0-4-4m4 4 4-4"/><path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/>'),
   log:svg('<path d="M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01"/>'),
   judges:svg('<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/>'),
+  cases:svg('<path d="M7 3h7l5 5v13a1 1 0 0 1-1 1H7a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1z"/><path d="M14 3v5h5M9 13h6M9 17h4"/>'),
   stats:svg('<path d="M5 20V11M12 20V4M19 20v-6"/>')
 };
 function go(t){tab=t;render();window.scrollTo(0,0);try{if(location.hash!=="#"+t)location.hash=t}catch(e){}}
@@ -952,16 +995,16 @@ window.addEventListener("hashchange",()=>{const h=location.hash.slice(1);if(ROUT
 const gated=()=>mode!=="db";
 function render(){
   if(mode==="load")return;
-  const L={home:"Home",imp:"Import",log:"Ballots",judges:"Judges",stats:"Insights"};
+  const L={home:"Home",imp:"Import",log:"Ballots",judges:"Judges",cases:"Case",stats:"Insights"};
   $("#nav").innerHTML='<div class="seg">'+TABS.map(k=>`<button class="${tab===k?"on":""}" data-t="${k}" ${tab===k?'aria-current="page"':""}>${IC[k]}<span>${L[k]}</span>${k==="log"&&B.length?`<span class="n">${B.length}</span>`:""}</button>`).join("")+"</div>";
   $("#nav").querySelectorAll("button").forEach(b=>b.onclick=()=>go(b.dataset.t));
   $("#view").dataset.t=tab==="welcome"?"home":(tab==="home"&&mode==="db"&&P)?"dash":tab;
   drawAcct();
   if(RECOVERY)tab="auth";
   if(gated()&&["start","checkout"].includes(tab))tab="auth";
-  if(["imp","add","log","judges","stats"].includes(tab)&&(gated()||!P)){vGate();return}
+  if(["imp","add","log","judges","cases","stats"].includes(tab)&&(gated()||!P)){vGate();return}
   if(tab==="auth"&&!gated()&&!RECOVERY){tab="start"}
-  ({home:(mode==="db"&&P)?vDash:vHome,welcome:vHome,imp:vImp,add:vAdd,start:vStart,plans:vPlans,checkout:vCheckout,log:vLog,judges:vJudges,stats:vStats,auth:vAuth})[tab]();
+  ({home:(mode==="db"&&P)?vDash:vHome,welcome:vHome,imp:vImp,add:vAdd,start:vStart,plans:vPlans,checkout:vCheckout,log:vLog,judges:vJudges,cases:vCase,stats:vStats,auth:vAuth})[tab]();
 }
 function opts(a,sel){return a.map(x=>`<option${x===sel?" selected":""}>${esc(x)}</option>`).join("")}
 function head(eb,h,p){return `<p class="eyebrow">${eb}</p><h2>${h}</h2><p class="lead">${p}</p>`}
@@ -1715,6 +1758,288 @@ function vStats(){
   (types.length?sect("By judge type",types):"")+sect("By event",events)+(sides.length?sect("By side",sides):"")+insightsSummaryHtml(A,all,types,sides);
   bindRadar(A);pc.bind();
   $("#view").querySelectorAll("details.thr").forEach(d=>d.addEventListener("toggle",()=>{d.open?OPEN.add(d.dataset.id):OPEN.delete(d.dataset.id)}));
+}
+
+/* ---------- case prep: timestamps & RFD recommendations ---------- */
+const fmtSec=s=>{s=Math.max(0,Math.round(s));return Math.floor(s/60)+":"+String(s%60).padStart(2,"0")};
+const wordsOf=s=>(String(s||"").trim().match(/\S+/g)||[]).length;
+const CASE_HEAD_RE=/^(?:intro(?:duction)?|hook|opening|resolution|definitions?|observations?|framework|value(?:\s+premise|\s+criterion)?|vc\b|criterion|standard|role\s+of\s+the\s+ballot|rotb|thesis|overview|underview|plan(?:\s+text)?|inherency|harms|solvency|advantages?|contentions?|subpoints?|points?|off[- ]?case|disad(?:vantage)?s?|da\b|counterplans?|cp\b|kritiks?|k\b(?=\s*[:\-–])|topicality|t\b(?=\s*[:\-–])|theory|frontlines?|case\s+turns?|turns?|responses?|blocks?|impacts?|impact\s+calc|weighing|voters?|summary|conclusion|closing)(?:\s*[\dIVXA-Z]+)?(?:\s*[:.\-–].*)?$/i;
+const CASE_OUTLINE_RE=/^(?:[IVX]{1,4}\.|[A-Z]\.|\d+\.)\s+[A-Za-z].{1,74}$/;
+function caseColor(title){
+  const t=String(title||"").toLowerCase();
+  if(/\b(framework|value|criterion|vc|standard|rotb|role|definitions?|observation|thesis|overview)\b/.test(t))return "th-strat";
+  if(/\b(impact|weighing|voter|conclusion|summary|closing)\b/.test(t))return "th-reb";
+  if(/\b(intro|hook|opening|resolution)\b/.test(t))return "th-struct";
+  return "th-evid";
+}
+function parseCaseBlocks(text,wpm){
+  const raw=String(text||"").replace(/\r/g,"").trim();
+  if(!raw)return{blocks:[],totalWords:0,totalSec:0};
+  const lines=raw.split("\n");
+  const isHead=ln=>{
+    const s=ln.trim();
+    if(!s||s.length>82||/https?:\/\//i.test(s))return false;
+    if(CASE_HEAD_RE.test(s))return true;
+    if(CASE_OUTLINE_RE.test(s)&&!/[.?!]$/.test(s))return true;
+    if(/^[A-Z0-9][A-Z0-9\s:&/\-]{3,55}$/.test(s)&&!/^\d+$/.test(s))return true;
+    return false;
+  };
+  let secs=[];let cur=null;
+  lines.forEach(ln=>{
+    const s=ln.trim();
+    if(!s){if(cur)cur.lines.push("");return}
+    if(isHead(s)){
+      if(cur&&cur.bodyWords===0&&cur.lines.filter(Boolean).length<=1){
+        cur.title=cur.title+" — "+s.replace(/[:\s]+$/,"");
+      }else{
+        if(cur)secs.push(cur);
+        cur={title:s.replace(/[:\s]+$/,""),lines:[],bodyWords:0};
+      }
+    }else{
+      if(!cur)cur={title:"Opening",lines:[],bodyWords:0};
+      cur.lines.push(s);cur.bodyWords+=wordsOf(s);
+    }
+  });
+  if(cur)secs.push(cur);
+  // Drop empty trailing shells & fallback to paragraph/beat splitting when no section headings were detected
+  secs=secs.filter(s=>s.bodyWords>0||wordsOf(s.title)>0);
+  if(secs.length<=1){
+    const paras=raw.split(/\n\s*\n+/).map(p=>p.trim()).filter(Boolean);
+    if(paras.length>=2){
+      const merged=[];
+      for(let i=0;i<paras.length;i++){
+        const p=paras[i],fl=p.split("\n")[0].trim();
+        if(wordsOf(p)<=14&&i+1<paras.length){paras[i+1]=p+"\n"+paras[i+1];continue}
+        const firstLine=fl.length<=68&&p.includes("\n")?fl:("Part "+(merged.length+1));
+        const body=fl.length<=68&&p.includes("\n")?p.slice(p.indexOf("\n")+1).trim():p;
+        merged.push({title:firstLine.replace(/[:\s]+$/,""),lines:[body],bodyWords:wordsOf(body)});
+      }
+      secs=merged;
+    }else{
+      const sents=sentences(raw);
+      if(sents.length>=4&&wordsOf(raw)>130){
+        const chunks=[];let buf=[],wc=0;
+        sents.forEach(st=>{
+          buf.push(st);wc+=wordsOf(st);
+          if(wc>=115){chunks.push(buf.join(" "));buf=[];wc=0}
+        });
+        if(buf.length){
+          if(chunks.length&&wc<45)chunks[chunks.length-1]+=" "+buf.join(" ");
+          else chunks.push(buf.join(" "));
+        }
+        secs=chunks.map((c,i)=>({title:i===0?"Opening":i===chunks.length-1?"Closing / Impacts":"Section "+(i+1),lines:[c],bodyWords:wordsOf(c)}));
+      }
+    }
+  }
+  const rate=Math.max(90,Number(wpm)||155)/60;
+  let t=0,totalWords=0;
+  const blocks=secs.map(sec=>{
+    const body=sec.lines.join(" ").replace(/\s+/g," ").trim();
+    const full=(sec.title+" "+body).trim();
+    const words=wordsOf(full);
+    const dur=Math.max(4,Math.round(words/rate));
+    const start=t,end=t+dur;t=end;totalWords+=words;
+    const evidCount=(full.match(/\b(?:19|20)\d{2}\b|\b\d+(?:\.\d+)?%|\b(?:study|studies|research|journal|university|report|data|according to|et al\.|empirics?|survey)\b/gi)||[]).length;
+    const weighCount=(full.match(/\b(?:outweigh\w*|magnitude|probability|timeframe|reversib\w*|scope|extinction|impact\w*|voters?|weigh\w*|prefer)\b/gi)||[]).length;
+    const signpost=/\b(?:first|second|third|next|turn to|roadmap|to summarize|in conclusion|moving to)\b/i.test(full);
+    const snippet=body?(body.length>115?body.slice(0,115).trim()+"…":body):"(Header only — paste text underneath for full timing)";
+    return{title:sec.title,snippet,words,sec:dur,start,end,evidCount,weighCount,signpost,color:caseColor(sec.title)};
+  });
+  return{blocks,totalWords,totalSec:t};
+}
+function caseRfdAnalysis(sideKey,text,parsed,wpm,targetMin){
+  const JB=judged(B),sideName=sideKey==="aff"?"Aff/Pro":"Neg/Con";
+  const sideAll=B.filter(b=>b.side===sideName),sideJB=JB.filter(b=>b.side===sideName);
+  const usingSide=sideJB.length>=2;
+  const srcB=usingSide?sideJB:JB;
+  const srcLabel=usingSide?(sideName+" RFDs"):(JB.length?"all your RFDs":"");
+  const targetSec=Math.max(60,(Number(targetMin)||6)*60);
+  const diff=parsed.totalSec-targetSec;
+  const sideRec=sideAll.length?rec(sideAll):rec(B);
+
+  const tcMap={};TH.forEach(t=>tcMap[t.k]={k:t.k,n:t.n,p:0,f:0,v:0,lines:[]});
+  srcB.forEach(b=>sentences(b.comments||b.rfd).forEach(s=>{
+    const ts=themeTonesIn(s);if(!ts.size)return;
+    ts.forEach((tn,k)=>{const m=tcMap[k];m.v++;if(tn==="p")m.p++;else if(tn==="f")m.f++;m.lines.push({s,tn,b})});
+  }));
+  const byTh=k=>tcMap[k];
+
+  const recs=[];
+  const longest=parsed.blocks.slice().sort((a,b)=>b.sec-a.sec)[0];
+  const paceTh=byTh("pace"),structTh=byTh("struct"),evidTh=byTh("evid"),stratTh=byTh("strat"),clarTh=byTh("clar"),rebTh=byTh("reb");
+
+  // 1. Time & pace vs RFDs
+  if(diff>8){
+    const overWords=Math.round((diff/60)*wpm);
+    const rfdNote=(paceTh.f||structTh.f)?` Judges flagged pace or time issues in ${paceTh.f+structTh.f} ${srcLabel} note${paceTh.f+structTh.f===1?"":"s"}.`:"";
+    recs.push({
+      badge:`<span class="chip L">Over by ${fmtSec(diff)}</span>`,
+      title:`Trim ~${overWords} words to fit ${targetMin}:00`,
+      tip:`At ${wpm} wpm your case runs ${fmtSec(parsed.totalSec)}.${rfdNote}${longest?` Cut filler wording in "${longest.title}" (${fmtSec(longest.sec)}) instead of rushing through your ending.`:""}`
+    });
+  }else if(paceTh.f>0){
+    recs.push({
+      badge:`<span class="chip ty th-pace">Pace · ${paceTh.f} fix</span>`,
+      title:"Add breathing pauses before dense warrants",
+      tip:`Your case fits ${fmtSec(parsed.totalSec)} / ${targetMin}:00, but ${srcLabel} flagged pace ${paceTh.f} time${paceTh.f===1?"":"s"}.${longest?` Mark a deliberate pause inside "${longest.title}" (${fmtSec(longest.start)}–${fmtSec(longest.end)}) so judges catch every link.`:""}`
+    });
+  }else if(diff<-45){
+    recs.push({
+      badge:`<span class="chip ty th-struct">${fmtSec(-diff)} spare time</span>`,
+      title:"Use your extra time for impact weighing",
+      tip:`Your case finishes around ${fmtSec(parsed.totalSec)}, leaving ${fmtSec(-diff)} before ${targetMin}:00. Use that room to slow down on taglines or expand your impact comparison.`
+    });
+  }else if(JB.length){
+    recs.push({
+      badge:`<span class="chip W">On pace</span>`,
+      title:`Target ${fmtSec(parsed.totalSec)} leaves a clean ${fmtSec(Math.max(0,targetSec-parsed.totalSec))} buffer`,
+      tip:`Your length matches a ${targetMin}:00 speech at ${wpm} wpm without needing to rush.`
+    });
+  }
+
+  // 2. Evidence & citations vs Evidence RFDs
+  const unCited=parsed.blocks.filter(b=>b.words>=20&&b.evidCount===0&&!/^(?:intro|opening|hook|resolution|framework|value|criterion|vc|conclusion|summary|voters|overview|underview)/i.test(b.title));
+  if(evidTh.f>0){
+    recs.push({
+      badge:`<span class="chip ty th-evid">Evidence · ${evidTh.f} fix</span>`,
+      title:unCited.length?`Back up ${unCited.slice(0,2).map(b=>'"'+b.title+'"').join(" and ")} with cited data`:"Tie every cited card directly to its impact",
+      tip:unCited.length
+        ?`Your ${srcLabel} asked for stronger evidence ${evidTh.f} time${evidTh.f===1?"":"s"}, and ${unCited.length===1?"this section has":"these sections have"} no dates, stats, or named studies yet.`
+        :`Your ${srcLabel} flagged evidence ${evidTh.f} time${evidTh.f===1?"":"s"}. Keep your sources but add 1 sentence after each card explaining why its warrant outweighs.`
+    });
+  }else if(unCited.length){
+    recs.push({
+      badge:`<span class="chip ty th-evid">Evidence check</span>`,
+      title:`Add a source or number in ${unCited.slice(0,2).map(b=>'"'+b.title+'"').join(" / ")}`,
+      tip:"Adding an explicit author, year, or quantitative stat makes that block much harder for opponents to dismiss."
+    });
+  }
+
+  // 3. Strategy & impact weighing vs Strategy RFDs
+  const totalWeigh=parsed.blocks.reduce((a,b)=>a+b.weighCount,0);
+  const lastBlock=parsed.blocks[parsed.blocks.length-1];
+  if(stratTh.f>0||(totalWeigh<2&&parsed.totalWords>=140)){
+    const at=lastBlock?fmtSec(Math.max(0,lastBlock.start)):fmtSec(Math.max(0,parsed.totalSec-35));
+    recs.push({
+      badge:`<span class="chip ty th-strat">${stratTh.f?`Strategy · ${stratTh.f} fix`:"Weighing check"}</span>`,
+      title:`Drop explicit impact weighing around ${at}`,
+      tip:`${stratTh.f?`Judges flagged Strategy/weighing ${stratTh.f} time${stratTh.f===1?"":"s"} in ${srcLabel}. `:""}${totalWeigh<2?"This case has few explicit weighing terms (magnitude, probability, timeframe, outweigh). ":""}Give judges clear ballot calculus linking your contentions back to your framework before you finish.`
+    });
+  }
+
+  // 4. Clarity & signposting vs Clarity / Structure RFDs
+  const sents=sentences(text);
+  const avgSent=sents.length?Math.round(parsed.totalWords/sents.length):0;
+  const noSign=parsed.blocks.length>=2&&parsed.blocks.every(b=>!b.signpost);
+  if(clarTh.f>0||structTh.f>0||avgSent>28||noSign){
+    const parts=[];
+    if(clarTh.f)parts.push(`Clarity (${clarTh.f} fix)`);
+    if(structTh.f)parts.push(`Structure (${structTh.f} fix)`);
+    recs.push({
+      badge:`<span class="chip ty th-clar">${parts.length?parts.join(" · "):"Clarity check"}</span>`,
+      title:avgSent>28?"Shorten dense sentences into crisp taglines":"Add spoken signposts at each timestamp",
+      tip:`${parts.length?`Your ${srcLabel} noted ${parts.join(" and ")}. `:""}${avgSent>28?`Sentences average ~${avgSent} words—open each point with a 10-word claim before reading full warrants. `:"Give an off-time roadmap before 0:00 and say each section title aloud as you hit its timestamp."}`
+    });
+  }
+
+  // 5. NEG-specific / Rebuttal readiness
+  if(sideKey==="neg"&&(rebTh.f>0||!/\b(frontline|turn|response|overview|off[- ]?case|disad|counterplan|case)\b/i.test(text))){
+    const splitAt=fmtSec(Math.round(targetSec*0.55));
+    recs.push({
+      badge:`<span class="chip ty th-reb">${rebTh.f?`Rebuttal · ${rebTh.f} fix`:"Neg pacing"}</span>`,
+      title:`Save time after ~${splitAt} for opponent case responses`,
+      tip:`${rebTh.f?`Your ${srcLabel} flagged Rebuttal ${rebTh.f} time${rebTh.f===1?"":"s"}. `:""}Keep your Neg constructive tight enough so you still have time on the clock to attack every Aff contention directly.`
+    });
+  }
+
+  // 6. Judge adaptation check (Lay/Parent vs jargon)
+  const jargon=(text.match(/\b(kritik|fiat|permutation|perm\b|non[- ]?unique|uniqueness|link turn|impact turn|deontolog\w*|utilitarian\w*|teleolog\w*|framework|topicality|counterplan|disadvantage)\b/gi)||[]);
+  const layRounds=JB.filter(b=>["Lay","Parent"].includes(b.jtype||judgeType(b.judge)));
+  const layRec=rec(layRounds);
+  if(jargon.length>=3&&layRounds.length>=2&&layRec.n>=2&&layRec.w/layRec.n<=0.5){
+    recs.push({
+      badge:`<span class="chip ty t-Lay">Lay judges · ${layRec.w}–${layRec.l}</span>`,
+      title:"Keep plain-English translations handy for Lay rounds",
+      tip:`This case uses technical debate terms (${[...new Set(jargon.map(x=>x.toLowerCase()))].slice(0,3).join(", ")}), and you are ${layRec.w}–${layRec.l} with Lay/Parent judges. Prep everyday phrasing for those tags before Lay rounds.`
+    });
+  }
+
+  // Pull up to 3 verbatim fix quotes from side RFDs (shown on Pro)
+  const themeOrder=Object.values(tcMap).filter(x=>x.f>0).sort((a,b)=>b.f-a.f);
+  const quotes=[];const seenQ=new Set();
+  for(const th of themeOrder){
+    for(const ln of th.lines){
+      if(ln.tn!=="f"||seenQ.has(ln.s))continue;
+      seenQ.add(ln.s);
+      quotes.push({...ln,thName:th.n,thKey:th.k});
+      if(quotes.length>=3)break;
+    }
+    if(quotes.length>=3)break;
+  }
+  return{srcB,usingSide,srcLabel,sideRec,targetSec,diff,recs:recs.slice(0,5),quotes,hasJB:JB.length>0};
+}
+
+function vCase(){
+  const sideCard=(key,label,chip,ph)=>{
+    const c=CASES[key],hasTxt=wordsOf(c.text)>0;
+    const parsed=parseCaseBlocks(c.text,c.wpm);
+    const ana=hasTxt?caseRfdAnalysis(key,c.text,parsed,c.wpm,c.min):null;
+    const wpmOpts=[[135,"135 wpm · Lay / conversational"],[155,"155 wpm · Normal"],[180,"180 wpm · Brisk / flow"],[220,"220 wpm · Fast / tech"]];
+    const minOpts=[[4,"4 min (PF)"],[5,"5 min"],[6,"6 min (LD AC)"],[7,"7 min (LD NC)"],[8,"8 min (Policy)"]];
+    const pctFill=ana?Math.min(100,Math.round(100*parsed.totalSec/ana.targetSec)):0;
+
+    let outHtml="";
+    if(hasTxt&&ana){
+      const statusChip=ana.diff>8?`<span class="chip L">${fmtSec(ana.diff)} over ${c.min}:00</span>`:`<span class="chip W">${fmtSec(Math.max(0,ana.targetSec-parsed.totalSec))} buffer</span>`;
+      const timeline=parsed.blocks.length?`<div class="cbar" title="Speech timeline">${parsed.blocks.map(b=>`<i class="${b.color}" style="flex:${Math.max(1,b.sec)}" title="${esc(b.title)} · ${fmtSec(b.start)}–${fmtSec(b.end)}"></i>`).join("")}</div>`:"";
+      const blocksHtml=`<div class="lb" style="margin-top:14px">Timestamps (${parsed.blocks.length} section${parsed.blocks.length===1?"":"s"})</div>
+      <div class="cblocks">${parsed.blocks.map(b=>`<div class="cblk"><div class="tm">${fmtSec(b.start)} – ${fmtSec(b.end)}<small>${fmtSec(b.sec)} · ${b.words}w</small></div><div class="bd2"><b>${esc(b.title)}</b><p>${esc(b.snippet)}</p><div class="tags">${b.evidCount?`<span class="chip ty th-evid">${b.evidCount} evid cue${b.evidCount===1?"":"s"}</span>`:""}${b.weighCount?`<span class="chip ty th-strat">${b.weighCount} weigh cue${b.weighCount===1?"":"s"}</span>`:""}${b.signpost?`<span class="chip ty th-struct">Signposted</span>`:""}</div></div></div>`).join("")}</div>`;
+
+      const recsHtml=`<div class="lb" style="margin-top:16px">Recommendations ${ana.hasJB?`from ${esc(ana.srcLabel)}`:"for this case"}</div>
+      ${ana.hasJB&&ana.sideRec.n?`<p class="hint" style="margin:2px 0 8px">${ana.usingSide?`Based on ${ana.srcB.length} judged ${label} rounds`:`Based on ${ana.srcB.length} judged RFD ballots`} (record ${ana.sideRec.w}–${ana.sideRec.l}, ${pct(ana.sideRec)}).</p>`:""}
+      <ol class="actlist">${ana.recs.map((r,i)=>`<li class="actitem"><span class="num">${i+1}</span><div class="body"><div class="top"><b>${esc(r.title)}</b>${r.badge}</div><p>${esc(r.tip)}</p></div></li>`).join("")}</ol>
+      ${!ana.hasJB?`<div class="acct-note" style="margin-top:12px"><b>Connect your RFDs:</b> Import your tournament ballots so recommendations automatically adapt to your judges' actual comments. <button class="btn sm ghost" type="button" data-go="imp" style="margin-left:8px">Import ballots</button></div>`:""}
+      ${ana.quotes.length?(plan()==="pro"?`<div class="lb" style="margin-top:16px">RFD comments behind these tips</div>${ana.quotes.map(q=>`<div class="qt"><i class="tdot f" style="display:inline-block;margin-right:8px"></i>${hl(q.s)}<small>${esc(q.thName)} · ${esc(q.b.judge||"Judge")} · ${esc(rshort(q.b.round))}${q.b.tournament?" · "+esc(q.b.tournament):""}</small></div>`).join("")}`:lockq()):""}`;
+
+      outHtml=`<div class="cseg"><div class="tile"><div class="v">${fmtSec(parsed.totalSec)}</div><div class="k">Est. speech time</div></div><div class="tile"><div class="v">${parsed.totalWords}</div><div class="k">Words (${c.wpm} wpm)</div></div><div class="tile"><div class="v">${pctFill}%</div><div class="k">Of ${c.min}:00 limit</div></div></div>
+      <div class="cmeta">${statusChip}<span class="chip">${parsed.blocks.length} sections</span></div>${timeline}${blocksHtml}${recsHtml}`;
+    }
+
+    return `<section class="pn" data-side="${key}"><div class="tg" style="margin:0 0 6px"><h3>${label} Case</h3><span>${chip}${hasTxt?` · ${parsed.totalWords} words · ~${fmtSec(parsed.totalSec)}`:""}</span></div>
+    <p class="hint" style="margin:0 0 10px">Copy and paste your ${label} case below to generate section timestamps and RFD-based recommendations.</p>
+    <label for="case-${key}" class="lb" style="margin-top:0">Paste your ${label} case</label>
+    <textarea id="case-${key}" class="drop" style="min-height:170px" placeholder="Paste your ${label} case here (Framework, Value, Criterion, Contentions, Evidence, Impacts)…">${esc(c.text)}</textarea>
+    <div class="g2"><div><label for="cmin-${key}">Target speech time</label><select id="cmin-${key}">${minOpts.map(([v,t])=>`<option value="${v}"${Number(c.min)===v?" selected":""}>${t}</option>`).join("")}</select></div>
+    <div><label for="cwpm-${key}">Speaking pace</label><select id="cwpm-${key}">${wpmOpts.map(([v,t])=>`<option value="${v}"${Number(c.wpm)===v?" selected":""}>${t}</option>`).join("")}</select></div></div>
+    <div class="acts"><button class="btn" type="button" data-csave="${key}">${hasTxt?"Save & update":"Save "+label+" case"}</button>${hasTxt?`<button class="btn ghost danger" type="button" data-cclr="${key}">Clear</button>`:""}</div>
+    <div id="cout-${key}">${outHtml}</div></section>`;
+  };
+
+  $("#view").innerHTML=head("Case prep","AFF and NEG cases","Paste your AFF and NEG cases into the blocks below to get speech timestamps and recommendations tailored to your RFD ballots.")+
+  sideCard("aff","AFF","Aff / Pro")+sideCard("neg","NEG","Neg / Con");
+
+  ["aff","neg"].forEach(k=>{
+    const ta=$("#case-"+k),mn=$("#cmin-"+k),wp=$("#cwpm-"+k);
+    const sync=()=>{CASES[k]={text:ta.value,min:Number(mn.value)||6,wpm:Number(wp.value)||155};cacheCases()};
+    ta.onpaste=()=>setTimeout(()=>{sync();saveCases(true);vCase()},40);
+    mn.onchange=()=>{sync();saveCases(true);vCase()};
+    wp.onchange=()=>{sync();saveCases(true);vCase()};
+    ta.oninput=sync;
+  });
+  $("#view").querySelectorAll("[data-csave]").forEach(b=>b.onclick=async()=>{
+    const k=b.dataset.csave;
+    CASES[k]={text:$("#case-"+k).value,min:Number($("#cmin-"+k).value)||6,wpm:Number($("#cwpm-"+k).value)||155};
+    await saveCases(false);
+    vCase();
+  });
+  $("#view").querySelectorAll("[data-cclr]").forEach(b=>b.onclick=async()=>{
+    const k=b.dataset.cclr;
+    CASES[k]={...CASES[k],text:""};
+    await saveCases(true);
+    toast(k.toUpperCase()+" case cleared.");
+    vCase();
+  });
+  $("#view").querySelectorAll("[data-go]").forEach(b=>b.onclick=()=>go(b.dataset.go));
 }
 
 (async()=>{
