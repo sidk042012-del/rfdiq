@@ -320,6 +320,15 @@ footer.ft{margin-top:56px;padding-top:20px;border-top:1px solid var(--line);colo
 .tp.f::after{content:"to fix";font:500 10px var(--fm);color:var(--mu)}
 .tp.p::after{content:"liked";font:500 10px var(--fm);color:var(--mu)}
 .tp.note{--c:var(--mu);background:none;border-style:dashed;color:var(--mu)}
+.cmx{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:2px 0 10px}
+.cmc{border:1px solid var(--line);border-radius:12px;padding:10px 14px 12px;border-left-width:3px}
+.cmc h4{margin:0 0 6px;font:600 13px var(--fb)}.cmc ul{margin:0;padding-left:18px;color:var(--mu);font-size:13.5px;line-height:1.55}.cmc li{margin:0 0 4px}.cmc .hint{margin:0}
+.cmc.fx{border-left-color:#f0883e}.cmc.fx h4{color:#f0883e}.cmc.gd{border-left-color:#2fbf8a}.cmc.gd h4{color:#2fbf8a}.cmc.ot{margin:0 0 10px}
+:root[data-theme="light"] .cmc.fx h4{color:#c2570f}:root[data-theme="light"] .cmc.gd h4{color:#14805a}
+@media(prefers-color-scheme:light){:root:not([data-theme="dark"]) .cmc.fx h4{color:#c2570f}:root:not([data-theme="dark"]) .cmc.gd h4{color:#14805a}}
+.fullc{margin:8px 0 0}.fullc>summary{cursor:pointer;font:600 12px var(--fb);color:var(--mu)}
+.cnt{display:flex;flex-wrap:wrap;gap:12px;margin-top:8px;font:600 11.5px var(--fb)}.cnt .cf{color:#f0883e}.cnt .cg{color:#2fbf8a}
+@media(max-width:700px){.cmx{grid-template-columns:1fr}}
 .pv{margin:7px 0 0;color:var(--mu);font-size:12.5px;line-height:1.45;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .nt{width:100%;min-height:64px;margin-top:6px}
 .bacts{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}.bacts .danger{margin-left:auto}
@@ -490,7 +499,7 @@ let CASES=defCases();
 const defTL=()=>({enabled:false,order:[]});
 let TL=defTL(),ptView="rounds";
 const OPEN=new Set(),COLL=new Set();
-let jf="all",sf="all",jq="",js="n";
+let jf="all",sf="all",ff="all",jq="",js="n";
 /* Plan settings. Everything marked TBD is a placeholder to decide later. */
 const CFG={freeBallots:15,nudgeAt:.7,proPrice:8,teamPrice:25,annualMonths:10};
 const jk=n=>String(n||"").trim().toLowerCase();
@@ -1744,6 +1753,23 @@ function vDash(){
   dj.oninput=show;dj.onchange=show;
 }
 
+const _spc=new Map();
+function splitCm(text){
+  text=String(text||"");if(_spc.has(text))return _spc.get(text);
+  const out={fix:[],good:[],other:[]},tidy=t=>{t=String(t).trim().replace(/^(?:but|however|and|yet|although|though|while|so)\b[\s,]*/i,"").replace(/^[\s,;:\-–—]+/,"").trim();if(!t)return "";t=t[0].toUpperCase()+t.slice(1);return /[.!?]$/.test(t)?t:t+"."};
+  sentences(text).forEach(sn=>{
+    const cl=clauseTones(sn),tones=new Set(cl.map(c=>c.tn).filter(x=>x!=="n"));
+    if(tones.size===0){const t=tidy(sn);if(t)out.other.push(t);return}
+    if(tones.size===1){const t=tidy(sn);if(t)(tones.has("f")?out.fix:out.good).push(t);return}
+    let last="other";
+    cl.forEach(c=>{const t=tidy(c.text);if(!t)return;const k=c.tn==="f"?"fix":c.tn==="p"?"good":last;last=k;out[k].push(t)});
+  });
+  _spc.set(text,out);return out;
+}
+function cmSplit(sp){
+  const li=a=>a.map(t=>`<li>${hl(t)}</li>`).join("");
+  return `<div class="cmx"><div class="cmc fx"><h4>Work on</h4>${sp.fix.length?`<ul>${li(sp.fix)}</ul>`:`<p class="hint">Nothing to fix in this ballot.</p>`}</div><div class="cmc gd"><h4>Going well</h4>${sp.good.length?`<ul>${li(sp.good)}</ul>`:`<p class="hint">No praise in this ballot.</p>`}</div></div>`+(sp.other.length?`<div class="cmc ot"><h4>Other notes</h4><ul>${li(sp.other)}</ul></div>`:"");
+}
 function ballotTips(b){
   const m=themeTonesIn(String(b.comments||"")),out=[];
   TH.forEach(t=>{if(m.has(t.k))out.push({k:t.k,n:t.n,tn:m.get(t.k)})});
@@ -1756,9 +1782,9 @@ function copyText(t){
 function vLog(){
   if(!B.length){$("#view").innerHTML=head("Ballots","Your ballots","Every round you have imported lives here.")+`<div class="pn empty"><b>No ballots yet</b>Paste a SpeechWire page on the Import tab and your rounds show up here.<br><button class="btn" id="g1">Import a tournament</button></div>`;$("#g1").onclick=()=>go("imp");return}
   const q=filter.toLowerCase().trim(),JB=judged(B),byes=B.filter(isBye);
-  const jtOf=b=>b.jtype||judgeType(b.judge)||"Unknown",L=B.filter(b=>(!q||(isBye(b)?"bye "+JSON.stringify(b):JSON.stringify(b)).toLowerCase().includes(q))&&(rf==="all"||(rf==="W"?b.result==="Win":rf==="L"?b.result==="Loss":isBye(b)))&&(jf==="all"||(!isBye(b)&&jtOf(b)===jf))&&(sf==="all"||(!isBye(b)&&b.side===sf)));
+  const jtOf=b=>b.jtype||judgeType(b.judge)||"Unknown",L=B.filter(b=>(!q||(isBye(b)?"bye "+JSON.stringify(b):JSON.stringify(b)).toLowerCase().includes(q))&&(rf==="all"||(rf==="W"?b.result==="Win":rf==="L"?b.result==="Loss":isBye(b)))&&(jf==="all"||(!isBye(b)&&jtOf(b)===jf))&&(sf==="all"||(!isBye(b)&&b.side===sf))&&(ff==="all"||(!isBye(b)&&splitCm(b.comments).fix.length>0)));
   const jts=JT.filter(t=>JB.some(b=>jtOf(b)===t)),sds=["Aff/Pro","Neg/Con"].filter(t=>JB.some(b=>b.side===t));
-  const active=!!q||rf!=="all"||jf!=="all"||sf!=="all",allOpen=L.length>0&&L.every(b=>OPEN.has(b.id));
+  const active=!!q||rf!=="all"||jf!=="all"||sf!=="all"||ff!=="all",allOpen=L.length>0&&L.every(b=>OPEN.has(b.id));
   const groups={};L.forEach(b=>{const k=tourName(b);(groups[k]=groups[k]||[]).push(b)});
   const tlOrd=TL.enabled?timelineTours():[],tlIdx=new Map(tlOrd.map((t,i)=>[t,i]));
   const order=Object.keys(groups).sort((a,b)=>TL.enabled?((tlIdx.get(b)??-1)-(tlIdx.get(a)??-1)):(Math.max(...groups[b].map(x=>x.ts))-Math.max(...groups[a].map(x=>x.ts))));
@@ -1773,18 +1799,18 @@ function vLog(){
       <div class="bacts"><button class="btn sm ghost danger" data-d="${esc(b.id)}">Delete</button></div></div></details>`;
     }
     const pg=panelOf(b,B),pr=panelRes(pg),pchip=pg.length>1?`<span class="chip" title="${pg.length} judges heard this round">Panel ${pr.w}–${pr.l}</span>`:"";
-    const j=J[jk(b.judge)]||{},tips=ballotTips(b),first=(sentences(String(b.comments||""))[0]||"").trim(),pv=first.length>130?first.slice(0,127).trim()+"…":first;
+    const j=J[jk(b.judge)]||{},tips=ballotTips(b),sp=splitCm(b.comments),first=(sp.fix[0]||sp.good[0]||sp.other[0]||"").trim(),pv=first.length>130?first.slice(0,127).trim()+"…":first;
     const tp=tips.slice(0,3).map(t=>`<span class="tp th-${t.k} ${t.tn}"><i></i>${esc(t.n)}</span>`).join("")+(b.note?`<span class="tp note">Note</span>`:"");
     return `<details class="bl" data-id="${esc(b.id)}"${OPEN.has(b.id)?" open":""}><summary><span class="rd">${esc(rshort(b.round))}</span>
-    <div class="who"><b>${esc(b.judge||"Unknown judge")}</b><small><span class="chip ty ${tc(b.jtype)}">${esc(b.jtype||"Unknown")}</span>${esc([b.event,b.side,b.opp?"vs "+b.opp:""].filter(Boolean).join(" · "))}</small>${tp?`<div class="tps">${tp}</div>`:""}${pv?`<p class="pv">${esc(pv)}</p>`:""}</div>
+    <div class="who"><b>${esc(b.judge||"Unknown judge")}</b><small><span class="chip ty ${tc(b.jtype)}">${esc(b.jtype||"Unknown")}</span>${esc([b.event,b.side,b.opp?"vs "+b.opp:""].filter(Boolean).join(" · "))}</small>${tp?`<div class="tps">${tp}</div>`:""}${(sp.fix.length||sp.good.length)?`<div class="cnt">${sp.fix.length?`<span class="cf">${sp.fix.length} to work on</span>`:""}${sp.good.length?`<span class="cg">${sp.good.length} going well</span>`:""}</div>`:""}${pv?`<p class="pv ${sp.fix.length?"pf":sp.good.length?"pg":""}">${esc(pv)}</p>`:""}</div>
     <div class="res">${b.result?`<span class="chip ${b.result==="Win"?"W":b.result==="Loss"?"L":""}">${esc(b.result)}</span>`:""}<em>${esc(b.points||(b.rank?"Rank "+b.rank:""))}</em></div></summary>
-    <div class="bd">${b.comments?`<div class="cm">${hl(String(b.comments))}</div><p class="hint" style="margin:8px 0 0">Colored words are the themes RFDIQ found in the comments.</p>`:`<p class="hint">No comments saved for this round.</p>`}${b.rfd?`<div class="cm"><b>Reason for decision</b>\n${esc(b.rfd)}</div>`:""}
+    <div class="bd">${b.comments?cmSplit(sp)+`<details class="fullc"><summary>Full comment</summary><div class="cm">${hl(String(b.comments))}</div><p class="hint" style="margin:8px 0 0">Colored words are the themes RFDIQ found in the comments.</p></details>`:`<p class="hint">No comments saved for this round.</p>`}${b.rfd?`<div class="cm"><b>Reason for decision</b>\n${esc(b.rfd)}</div>`:""}
     ${j.paradigm?`<details style="margin-top:12px"><summary class="lb" style="cursor:pointer;margin:0">Judge paradigm</summary><div class="cm box">${esc(j.paradigm)}</div></details>`:""}
     <label for="n-${esc(b.id)}" class="lb" style="margin-top:14px">What I will change</label>
     <textarea class="nt" id="n-${esc(b.id)}" data-n="${esc(b.id)}" maxlength="600" placeholder="One thing to do differently next time">${esc(b.note||"")}</textarea>
     <div class="bacts"><button class="btn sm ghost" data-e="${esc(b.id)}">Edit</button><button class="btn sm ghost" data-c="${esc(b.id)}">Copy</button><button class="btn sm ghost" data-j="${esc(b.id)}">See judge</button><button class="btn sm ghost danger" data-d="${esc(b.id)}">Delete</button></div></div></details>`};
   const seg=(lab,key,items,cur)=>`<div class="fg"><span class="flab">${lab}</span><div class="chips">${items.map(([k,l])=>`<button type="button" data-${key}="${esc(k)}" class="${cur===k?"on":""}">${esc(l)}</button>`).join("")}</div></div>`;
-  const flt=`<div class="flt">${seg("Result","rf",[["all","All"],["W","Wins"],["L","Losses"],...(byes.length?[["BYE","BYEs"]]:[])],rf)}${jts.length>1?seg("Judge","jf",[["all","Any"],...jts.map(t=>[t,t])],jf):""}${sds.length>1?seg("Side","sf",[["all","Any"],["Aff/Pro","Aff"],["Neg/Con","Neg"]],sf):""}</div>`;
+  const flt=`<div class="flt">${seg("Result","rf",[["all","All"],["W","Wins"],["L","Losses"],...(byes.length?[["BYE","BYEs"]]:[])],rf)}${jts.length>1?seg("Judge","jf",[["all","Any"],...jts.map(t=>[t,t])],jf):""}${sds.length>1?seg("Side","sf",[["all","Any"],["Aff/Pro","Aff"],["Neg/Con","Neg"]],sf):""}${seg("Comments","ff",[["all","All"],["fix","Has things to fix"]],ff)}</div>`;
   const rr=rec(L),sum=L.length?`<div class="tiles sm"><div class="tile"><div class="v" style="color:var(--ac)">${rr.w}–${rr.l}</div><div class="k">Record</div></div><div class="tile"><div class="v">${pct(rr)}</div><div class="k">Win rate</div></div><div class="tile"><div class="v">${avgPts(L)}</div><div class="k">Avg points</div></div><div class="tile"><div class="v">${roundsOf(L).length}</div><div class="k">Rounds</div></div></div>`:"";
   const tn=new Set(B.map(b=>tourName(b))).size;
   $("#view").innerHTML=head("Ballots","Your ballots",`${roundsOf(B).length} round${roundsOf(B).length===1?"":"s"}${byes.length?` (including ${byes.length} BYE${byes.length===1?"":"s"})`:""} across ${tn} tournament${tn>1?"s":""}. Open a round to read the comments, edit it or add a note.`)+nudge()+
@@ -1794,7 +1820,7 @@ function vLog(){
     const sorted=TL.enabled?byTime(groups[k]):groups[k].sort((a,b)=>a.ts-b.ts);
     const body=roundsOf(sorted).map(g=>g.length>1?`<div class="pgrp"><div class="pgh"><b>${esc(rshort(g[0].round))} · panel</b><span>${g.length} judges · ${panelRes(g).w}–${panelRes(g).l}</span></div>${g.map(card).join("")}</div>`:card(g[0])).join("");
     return `<button type="button" class="tg tgh" id="tour-${i}" data-tc="${esc(k)}" aria-expanded="${!shut}"><h3>${esc(k)}</h3><span>${r.w}W–${r.l}L · ${nr} round${nr===1?"":"s"}${bn?` (${bn} BYE)`:""}</span><i class="cv"></i></button>`+(shut?"":body)}).join(""):`<div class="pn empty"><b>Nothing matches</b>Try a different search or filter.<br><button class="btn ghost" id="clrf2" type="button">Clear filters</button></div>`);
-  const clr=()=>{filter="";rf="all";jf="all";sf="all";vLog()},V=$("#view");
+  const clr=()=>{filter="";rf="all";jf="all";sf="all";ff="all";vLog()},V=$("#view");
   $("#exp").onclick=exportCsv;
   V.querySelectorAll("[data-tc]").forEach(h=>h.onclick=()=>{const k=h.dataset.tc;COLL.has(k)?COLL.delete(k):COLL.add(k);const y=scrollY;vLog();scrollTo(0,y)});
   V.querySelectorAll("[data-jump]").forEach(h=>h.onclick=()=>{const t=order[+h.dataset.jump];COLL.delete(t);vLog();const e=document.getElementById("tour-"+h.dataset.jump);if(e)e.scrollIntoView({behavior:matchMedia("(prefers-reduced-motion:reduce)").matches?"auto":"smooth",block:"start"})});
@@ -1802,6 +1828,7 @@ function vLog(){
   const xa=$("#xall");if(xa)xa.onclick=()=>{L.forEach(b=>allOpen?OPEN.delete(b.id):OPEN.add(b.id));vLog()};
   V.querySelectorAll("[data-jf]").forEach(b=>b.onclick=()=>{jf=b.dataset.jf;vLog()});
   V.querySelectorAll("[data-sf]").forEach(b=>b.onclick=()=>{sf=b.dataset.sf;vLog()});
+  V.querySelectorAll("[data-ff]").forEach(b=>b.onclick=()=>{ff=b.dataset.ff;vLog()});
   V.querySelectorAll("[data-rf]").forEach(b=>b.onclick=()=>{rf=b.dataset.rf;vLog()});
   const f=$("#f");f.oninput=()=>{filter=f.value;const p=f.selectionStart;vLog();const n=$("#f");n.focus();n.setSelectionRange(p,p)};
   V.querySelectorAll("details.bl").forEach(d=>d.addEventListener("toggle",()=>{d.open?OPEN.add(d.dataset.id):OPEN.delete(d.dataset.id)}));
