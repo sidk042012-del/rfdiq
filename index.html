@@ -666,7 +666,7 @@ function pblock(k,name){
   const j=J[k]||{};
   return `<div class="par"><div class="lb" style="margin-top:0">Paradigm</div>
   ${j.paradigm?`<div class="cm box">${esc(j.paradigm)}</div>`:`<p class="hint" style="margin-top:0">No paradigm saved yet.</p>`}
-  <div class="acts"><a class="btn sm ghost" href="${esc(tabUrl(name))}" target="_blank" rel="noopener noreferrer">Open on Tabroom ↗</a><button class="btn sm ghost" data-pf="${esc(k)}">Auto-fetch</button><span class="hint" style="margin:0"></span></div>
+  <div class="acts"><a class="btn sm ghost" href="${esc(tabUrl(name))}" target="_blank" rel="noopener noreferrer">Open on Tabroom ↗</a>${PX()?`<button class="btn sm ghost" data-pf="${esc(k)}">Auto-fetch</button>`:""}<span class="hint" style="margin:0"></span></div>
   <details><summary>${j.paradigm?"Edit":"Paste"} paradigm by hand</summary><textarea data-p="${esc(k)}" placeholder="Copy the paradigm text from Tabroom and paste it here" style="margin-top:8px;min-height:100px">${esc(j.paradigm||"")}</textarea><button class="btn sm" data-ps="${esc(k)}" style="margin-top:10px">Save and auto-sort</button></details></div>`;
 }
 function bindPar(){
