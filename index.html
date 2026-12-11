@@ -118,6 +118,15 @@ a.lk{color:var(--ac);text-decoration:none;font-weight:500}a.lk:hover{text-decora
 .chips button{border:1px solid var(--line2);background:transparent;color:var(--mu);font:600 12px var(--fb);padding:8px 13px;border-radius:99px;cursor:pointer}
 .chips button.on{color:var(--on-ac);background:linear-gradient(135deg,var(--ac),var(--ac2));border-color:transparent}
 .tg{margin:20px 0 8px;display:flex;justify-content:space-between;align-items:baseline;gap:10px}
+.tgh{width:100%;background:none;border:0;border-bottom:1px solid var(--line);padding:0 0 8px;color:inherit;cursor:pointer;text-align:left;scroll-margin-top:130px}
+.tgh h3{flex:1}.tgh .cv{width:7px;height:7px;border-right:2px solid var(--mu);border-bottom:2px solid var(--mu);transform:rotate(45deg);margin:0 4px 3px 2px;transition:transform .15s;flex:none}
+.tgh[aria-expanded="false"] .cv{transform:rotate(-45deg);margin-bottom:0}
+.jump{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:0 0 6px}
+.jump button{font:600 12px var(--fb);padding:5px 12px;border-radius:99px;border:1px solid var(--line);background:none;color:var(--tx);cursor:pointer;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.jump button:hover{border-color:var(--ac)}
+.pgrp{border-left:2px solid var(--ac);margin:0 0 12px;padding-left:10px}
+.pgh{display:flex;justify-content:space-between;gap:10px;font:600 12px var(--fb);margin:2px 0 6px}.pgh span{font:500 11px var(--fm);color:var(--mu)}
+.pgrp details.bl{margin-bottom:6px}
 .tg h3{font:600 15px var(--fd);margin:0;min-width:0}.tg span{font:500 11px var(--fm);color:var(--mu);white-space:nowrap}
 details.bl{border:1px solid var(--line);border-radius:14px;background:linear-gradient(180deg,var(--panel2),var(--panel));margin-bottom:8px;overflow:hidden}
 details.bl[open]{border-color:var(--line2)}
@@ -480,7 +489,7 @@ const defCases=()=>({aff:{text:"",wpm:155,min:6},neg:{text:"",wpm:155,min:6}});
 let CASES=defCases();
 const defTL=()=>({enabled:false,order:[]});
 let TL=defTL(),ptView="rounds";
-const OPEN=new Set();
+const OPEN=new Set(),COLL=new Set();
 let jf="all",sf="all",jq="",js="n";
 /* Plan settings. Everything marked TBD is a placeholder to decide later. */
 const CFG={freeBallots:15,nudgeAt:.7,proPrice:8,teamPrice:25,annualMonths:10};
@@ -1761,7 +1770,7 @@ function vLog(){
     const j=J[jk(b.judge)]||{},tips=ballotTips(b),first=(sentences(String(b.comments||""))[0]||"").trim(),pv=first.length>130?first.slice(0,127).trim()+"…":first;
     const tp=tips.slice(0,3).map(t=>`<span class="tp th-${t.k} ${t.tn}"><i></i>${esc(t.n)}</span>`).join("")+(b.note?`<span class="tp note">Note</span>`:"");
     return `<details class="bl" data-id="${esc(b.id)}"${OPEN.has(b.id)?" open":""}><summary><span class="rd">${esc(rshort(b.round))}</span>
-    <div class="who"><b>${esc(b.judge||"Unknown judge")}</b><small><span class="chip ty ${tc(b.jtype)}">${esc(b.jtype||"Unknown")}</span>${pchip}${esc([b.event,b.side,b.opp?"vs "+b.opp:""].filter(Boolean).join(" · "))}</small>${tp?`<div class="tps">${tp}</div>`:""}${pv?`<p class="pv">${esc(pv)}</p>`:""}</div>
+    <div class="who"><b>${esc(b.judge||"Unknown judge")}</b><small><span class="chip ty ${tc(b.jtype)}">${esc(b.jtype||"Unknown")}</span>${esc([b.event,b.side,b.opp?"vs "+b.opp:""].filter(Boolean).join(" · "))}</small>${tp?`<div class="tps">${tp}</div>`:""}${pv?`<p class="pv">${esc(pv)}</p>`:""}</div>
     <div class="res">${b.result?`<span class="chip ${b.result==="Win"?"W":b.result==="Loss"?"L":""}">${esc(b.result)}</span>`:""}<em>${esc(b.points||(b.rank?"Rank "+b.rank:""))}</em></div></summary>
     <div class="bd">${b.comments?`<div class="cm">${hl(String(b.comments))}</div><p class="hint" style="margin:8px 0 0">Colored words are the themes RFDIQ found in the comments.</p>`:`<p class="hint">No comments saved for this round.</p>`}${b.rfd?`<div class="cm"><b>Reason for decision</b>\n${esc(b.rfd)}</div>`:""}
     ${j.paradigm?`<details style="margin-top:12px"><summary class="lb" style="cursor:pointer;margin:0">Judge paradigm</summary><div class="cm box">${esc(j.paradigm)}</div></details>`:""}
@@ -1774,10 +1783,15 @@ function vLog(){
   const tn=new Set(B.map(b=>tourName(b))).size;
   $("#view").innerHTML=head("Ballots","Your ballots",`${roundsOf(B).length} round${roundsOf(B).length===1?"":"s"}${byes.length?` (including ${byes.length} BYE${byes.length===1?"":"s"})`:""} across ${tn} tournament${tn>1?"s":""}. Open a round to read the comments, edit it or add a note.`)+nudge()+
   `<div class="tools"><input id="f" type="search" placeholder="Search judges, comments, tournaments" aria-label="Search ballots" value="${esc(filter)}"><button class="btn sm ghost" id="exp" type="button" title="Download all your ballots as a spreadsheet file">Export CSV</button></div>`+flt+
-  `<div class="fbar"><span>${active?`Showing ${roundsOf(L).length} of ${roundsOf(B).length} rounds`:"All rounds"}</span>${active?`<button class="lnk" id="clrf" type="button">Clear filters</button>`:""}<span class="sp2"></span>${L.length?`<button class="lnk" id="xall" type="button">${allOpen?"Collapse all":"Expand all"}</button>`:""}</div>`+sum+
-  (order.length?order.map(k=>{const r=rec(groups[k]),bn=groups[k].filter(isBye).length;return `<div class="tg"><h3>${esc(k)}</h3><span>${r.w}W–${r.l}L · ${roundsOf(groups[k]).length} round${roundsOf(groups[k]).length===1?"":"s"}${bn?` (${bn} BYE)`:""}</span></div>`+(TL.enabled?byTime(groups[k]):groups[k].sort((a,b)=>a.ts-b.ts)).map(card).join("")}).join(""):`<div class="pn empty"><b>Nothing matches</b>Try a different search or filter.<br><button class="btn ghost" id="clrf2" type="button">Clear filters</button></div>`);
+  `<div class="fbar"><span>${active?`Showing ${roundsOf(L).length} of ${roundsOf(B).length} rounds`:"All rounds"}</span>${active?`<button class="lnk" id="clrf" type="button">Clear filters</button>`:""}<span class="sp2"></span>${L.length?`<button class="lnk" id="xall" type="button">${allOpen?"Collapse all":"Expand all"}</button>`:""}</div>`+sum+(order.length>1?`<div class="jump" aria-label="Jump to a tournament"><span class="flab">Jump to</span>${order.map((k,i)=>`<button type="button" data-jump="${i}">${esc(k)}</button>`).join("")}</div>`:"")+
+  (order.length?order.map((k,i)=>{const r=rec(groups[k]),bn=groups[k].filter(isBye).length,nr=roundsOf(groups[k]).length,shut=COLL.has(k)&&!q&&!active;
+    const sorted=TL.enabled?byTime(groups[k]):groups[k].sort((a,b)=>a.ts-b.ts);
+    const body=roundsOf(sorted).map(g=>g.length>1?`<div class="pgrp"><div class="pgh"><b>${esc(rshort(g[0].round))} · panel</b><span>${g.length} judges · ${panelRes(g).w}–${panelRes(g).l}</span></div>${g.map(card).join("")}</div>`:card(g[0])).join("");
+    return `<button type="button" class="tg tgh" id="tour-${i}" data-tc="${esc(k)}" aria-expanded="${!shut}"><h3>${esc(k)}</h3><span>${r.w}W–${r.l}L · ${nr} round${nr===1?"":"s"}${bn?` (${bn} BYE)`:""}</span><i class="cv"></i></button>`+(shut?"":body)}).join(""):`<div class="pn empty"><b>Nothing matches</b>Try a different search or filter.<br><button class="btn ghost" id="clrf2" type="button">Clear filters</button></div>`);
   const clr=()=>{filter="";rf="all";jf="all";sf="all";vLog()},V=$("#view");
   $("#exp").onclick=exportCsv;
+  V.querySelectorAll("[data-tc]").forEach(h=>h.onclick=()=>{const k=h.dataset.tc;COLL.has(k)?COLL.delete(k):COLL.add(k);const y=scrollY;vLog();scrollTo(0,y)});
+  V.querySelectorAll("[data-jump]").forEach(h=>h.onclick=()=>{const t=order[+h.dataset.jump];COLL.delete(t);vLog();const e=document.getElementById("tour-"+h.dataset.jump);if(e)e.scrollIntoView({behavior:matchMedia("(prefers-reduced-motion:reduce)").matches?"auto":"smooth",block:"start"})});
   ["clrf","clrf2"].forEach(i=>{const e=$("#"+i);if(e)e.onclick=clr});
   const xa=$("#xall");if(xa)xa.onclick=()=>{L.forEach(b=>allOpen?OPEN.delete(b.id):OPEN.add(b.id));vLog()};
   V.querySelectorAll("[data-jf]").forEach(b=>b.onclick=()=>{jf=b.dataset.jf;vLog()});
