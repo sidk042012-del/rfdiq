@@ -665,11 +665,15 @@ function connPanel(){
 function pblock(k,name){
   const j=J[k]||{};
   return `<div class="par"><div class="lb" style="margin-top:0">Paradigm</div>
-  ${j.paradigm?`<div class="cm box">${esc(j.paradigm)}</div>`:`<p class="hint" style="margin-top:0">No paradigm saved yet.</p>`}
-  <div class="acts"><a class="btn sm ghost" href="${esc(tabUrl(name))}" target="_blank" rel="noopener noreferrer">Open on Tabroom ↗</a>${PX()?`<button class="btn sm ghost" data-pf="${esc(k)}">Auto-fetch</button>`:""}<span class="hint" style="margin:0"></span></div>
+  ${j.paradigm?`<div class="cm box">${esc(j.paradigm)}</div>`:j.nopar?`<p class="hint" style="margin-top:0">Marked as having no paradigm on Tabroom.</p>`:`<p class="hint" style="margin-top:0">No paradigm saved yet.</p>`}
+  <div class="acts">${j.nopar&&!j.paradigm?`<button class="btn sm ghost" data-np="${esc(k)}" data-v="0">Check Tabroom again</button>`:`<a class="btn sm ghost" href="${esc(tabUrl(name))}" target="_blank" rel="noopener noreferrer">Open on Tabroom ↗</a>${j.paradigm?"":`<button class="btn sm ghost" data-np="${esc(k)}" data-v="1" title="Hides the Tabroom link for this judge">No paradigm there</button>`}`}${PX()?`<button class="btn sm ghost" data-pf="${esc(k)}">Auto-fetch</button>`:""}<span class="hint" style="margin:0"></span></div>
   <details><summary>${j.paradigm?"Edit":"Paste"} paradigm by hand</summary><textarea data-p="${esc(k)}" placeholder="Copy the paradigm text from Tabroom and paste it here" style="margin-top:8px;min-height:100px">${esc(j.paradigm||"")}</textarea><button class="btn sm" data-ps="${esc(k)}" style="margin-top:10px">Save and auto-sort</button></details></div>`;
 }
 function bindPar(){
+  $("#view").querySelectorAll("[data-np]").forEach(b=>b.onclick=async()=>{
+    const k=b.dataset.np,name=(B.find(x=>!isBye(x)&&(jk(x.judge)||"unknown")===k)||{}).judge||(J[k]&&J[k].name)||k;
+    await saveJ({...(J[k]||{}),kind:"judge",key:k,name,nopar:b.dataset.v==="1"});
+  });
   const lk=$("#lk");if(lk)lk.oninput=()=>{$("#lka").href=tabUrl(lk.value)};
   $("#view").querySelectorAll("[data-pf]").forEach(b=>b.onclick=async()=>{
     const k=b.dataset.pf,st=b.nextElementSibling;
@@ -689,7 +693,7 @@ function bindPar(){
     const k=b.dataset.ps,txt=document.querySelector('textarea[data-p="'+CSS.escape(k)+'"]').value;
     const name=(B.find(x=>!isBye(x)&&(jk(x.judge)||"unknown")===k)||{}).judge||k;
     const type=classifyPar(txt);
-    await saveJ({kind:"judge",key:k,name,paradigm:txt.slice(0,6000),jtype:type!=="Unknown"?type:((J[k]&&J[k].jtype)||"")});
+    await saveJ({kind:"judge",key:k,name,paradigm:txt.slice(0,6000),nopar:false,jtype:type!=="Unknown"?type:((J[k]&&J[k].jtype)||"")});
     if(type!=="Unknown")for(const x of B.filter(x=>!isBye(x)&&(jk(x.judge)||"unknown")===k))await save({...x,jtype:type});
   });
 }
@@ -1729,11 +1733,11 @@ function vDash(){
   $("#view").querySelectorAll("[data-go]").forEach(b=>b.onclick=()=>go(b.dataset.go));
   const dj=$("#dj"),out=$("#djr");
   const show=()=>{
-    const v=dj.value.trim();$("#dja").href=tabUrl(flipName(v));out.innerHTML="";if(v.length<2)return;
+    const v=dj.value.trim();$("#dja").href=tabUrl(flipName(v));$("#dja").hidden=false;out.innerHTML="";if(v.length<2)return;
     let k=jk(v),l=JB.filter(b=>jk(b.judge)===k);
     if(!l.length&&k.length>=3){const c=names.filter(n=>jk(n).includes(k));if(c.length===1){k=jk(c[0]);l=JB.filter(b=>jk(b.judge)===k)}}
     if(!l.length){out.innerHTML=`<p class="hint" style="margin:12px 0 0">No rounds with them yet. Open their paradigm on Tabroom to see what they like.</p>`;return}
-    $("#dja").href=tabUrl(flipName(l[0].judge));
+    $("#dja").href=tabUrl(flipName(l[0].judge));$("#dja").hidden=!!(J[k]&&J[k].nopar&&!J[k].paradigm);
     const r=rec(l),t=judgeType(l[0].judge)||"Unknown",par=J[k]&&J[k].paradigm?String(J[k].paradigm):"";
     out.innerHTML=`<div class="dj"><div class="who2"><b>${esc(l[0].judge)}</b><span class="chip ty ${tc(t)}">${esc(t)}</span><span class="chip">${r.w}–${r.l} against them</span><span class="chip">avg ${avgPts(l)}</span></div>${prepCard(l)}${par?`<div class="lb">Their paradigm</div><div class="cm box">${esc(par.length>520?par.slice(0,520).trim()+"…":par)}</div>`:`<p class="hint">No paradigm saved for them yet.</p>`}</div>`;
   };
