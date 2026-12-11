@@ -1,4 +1,4 @@
--- RFDIQ database. Paste this whole file into Supabase > SQL Editor > New query > Run.
+-- Offflow database. Paste this whole file into Supabase > SQL Editor > New query > Run.
 
 create table if not exists public.profiles (
   id uuid primary key references auth.users(id) on delete cascade,
